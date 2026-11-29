@@ -10,7 +10,8 @@ import { authService } from '../services';
 import { useTheme } from '../context/ThemeContext';
 import { APP_ROUTES, PAISES_CATALOGO, OCUPACIONES_CATALOGO } from '../constants';
 import {
-  validateEmail, validatePassword, sanitizeInput, sanitizeName,
+  validateEmail, validatePassword, validateCurp, validateRfc,
+  sanitizeInput, sanitizeName,
   sanitizeEmail, sanitizeDigits, sanitizeAlphanumeric, hasInjectionPattern
 } from '../utils';
 import '../assets/styles/Auth.css';
@@ -89,6 +90,7 @@ export const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [stepError, setStepError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [successData, setSuccessData] = useState(null);
   const [coloniasDisponibles, setColoniasDisponibles] = useState([]);
   const [itemsCp, setItemsCp] = useState([]);
@@ -178,11 +180,13 @@ export const Register = () => {
       cleanVal = sanitizeInput(value).slice(0, 80);
     }
     setFormData((prev) => ({ ...prev, [name]: cleanVal }));
+    setFieldErrors((prev) => ({ ...prev, [name]: validateField(name, cleanVal) }));
   };
 
   const handlePhoneChange = (e) => {
     const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
     setFormData((prev) => ({ ...prev, [e.target.name]: digits }));
+    setFieldErrors((prev) => ({ ...prev, [e.target.name]: validateField(e.target.name, digits) }));
   };
 
   const handlePostalChange = (e) => {
@@ -200,11 +204,13 @@ export const Register = () => {
   const handleCurpChange = (e) => {
     const clean = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 18);
     setFormData((prev) => ({ ...prev, curp: clean }));
+    setFieldErrors((prev) => ({ ...prev, curp: validateField('curp', clean) }));
   };
 
   const handleRfcChange = (e) => {
     const clean = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 13);
     setFormData((prev) => ({ ...prev, rfc: clean }));
+    setFieldErrors((prev) => ({ ...prev, rfc: validateField('rfc', clean) }));
   };
 
   const ESTADOS_MAP = {
@@ -430,6 +436,87 @@ export const Register = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const validateField = (name, value) => {
+    switch (name) {
+      case 'nombre':
+      case 'apellidoPaterno':
+        if (!value || !value.trim()) return 'Campo obligatorio.';
+        if (value.trim().length < 2) return 'Mínimo 2 caracteres.';
+        return '';
+      case 'segundoNombre':
+      case 'apellidoMaterno':
+        if (value && value.trim().length > 0 && value.trim().length < 2) return 'Mínimo 2 caracteres.';
+        return '';
+      case 'fechaNacimiento':
+        if (!value) return 'Fecha obligatoria.';
+        return '';
+      case 'curp':
+        if (!value) return 'CURP obligatoria.';
+        if (value.length !== 18) return `${value.length}/18 caracteres.`;
+        if (!validateCurp(value)) return 'Formato CURP inválido.';
+        return '';
+      case 'rfc':
+        if (!value) return 'RFC obligatorio.';
+        if (value.length < 12) return `${value.length}/12 caracteres mínimo.`;
+        if (!validateRfc(value)) return 'Formato RFC inválido.';
+        return '';
+      case 'correoElectronico':
+        if (!value) return 'Correo obligatorio.';
+        if (!validateEmail(value)) return 'Formato inválido (usuario@dominio.com).';
+        return '';
+      case 'telefonoMovil':
+        if (!value) return 'Teléfono obligatorio.';
+        if (value.length !== 10) return `${value.length}/10 dígitos.`;
+        return '';
+      case 'telefonoAlternativo':
+        if (value && value.length > 0 && value.length !== 10) return `${value.length}/10 dígitos.`;
+        return '';
+      case 'calle':
+      case 'numeroExterior':
+      case 'colonia':
+      case 'municipio':
+      case 'estado':
+        if (!value || !value.trim()) return 'Campo obligatorio.';
+        return '';
+      case 'codigoPostal':
+        if (!value || value.length !== 5) return `${(value || '').length}/5 dígitos.`;
+        return '';
+      case 'ocupacion':
+        if (!value || !value.trim()) return 'Selecciona una ocupación.';
+        return '';
+      case 'empresa':
+        if (!value || !value.trim()) return 'Campo obligatorio.';
+        return '';
+      case 'ingresoMensual':
+        if (!value || parseFloat(value) <= 0) return 'Debe ser mayor a 0.';
+        return '';
+      default:
+        return '';
+    }
+  };
+
+  const FieldHint = ({ name, optional = false }) => {
+    const err = fieldErrors[name];
+    const val = formData[name];
+    if (!val && optional) return null;
+    if (!val && !err) return null;
+    if (err) return (
+      <span style={{ fontSize: '0.6875rem', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.3rem' }}>
+        ✕ {err}
+      </span>
+    );
+    return (
+      <span style={{ fontSize: '0.6875rem', color: '#16a34a', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.3rem' }}>
+        ✓ Válido
+      </span>
+    );
+  };
+
+  const fieldBorder = (name) => {
+    if (!formData[name]) return {};
+    return { borderColor: fieldErrors[name] ? '#ef4444' : '#16a34a' };
   };
 
   const isLight = theme === 'light';
@@ -828,23 +915,28 @@ export const Register = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.875rem' }}>
                 <div className="auth-input-group">
                   <label className="auth-label">Primer Nombre *</label>
-                  <input type="text" name="nombre" maxLength={50} className="auth-input auth-input-plain" placeholder="César" value={formData.nombre} onChange={handleChange} required />
+                  <input type="text" name="nombre" maxLength={50} className="auth-input auth-input-plain" placeholder="César" value={formData.nombre} onChange={handleChange} style={fieldBorder('nombre')} required />
+                  <FieldHint name="nombre" />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Segundo Nombre (Opcional)</label>
-                  <input type="text" name="segundoNombre" maxLength={50} className="auth-input auth-input-plain" placeholder="Fernando" value={formData.segundoNombre} onChange={handleChange} />
+                  <input type="text" name="segundoNombre" maxLength={50} className="auth-input auth-input-plain" placeholder="Fernando" value={formData.segundoNombre} onChange={handleChange} style={fieldBorder('segundoNombre')} />
+                  <FieldHint name="segundoNombre" optional />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Apellido Paterno *</label>
-                  <input type="text" name="apellidoPaterno" maxLength={50} className="auth-input auth-input-plain" placeholder="González" value={formData.apellidoPaterno} onChange={handleChange} required />
+                  <input type="text" name="apellidoPaterno" maxLength={50} className="auth-input auth-input-plain" placeholder="González" value={formData.apellidoPaterno} onChange={handleChange} style={fieldBorder('apellidoPaterno')} required />
+                  <FieldHint name="apellidoPaterno" />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Apellido Materno</label>
-                  <input type="text" name="apellidoMaterno" maxLength={50} className="auth-input auth-input-plain" placeholder="Ávalos" value={formData.apellidoMaterno} onChange={handleChange} />
+                  <input type="text" name="apellidoMaterno" maxLength={50} className="auth-input auth-input-plain" placeholder="Ávalos" value={formData.apellidoMaterno} onChange={handleChange} style={fieldBorder('apellidoMaterno')} />
+                  <FieldHint name="apellidoMaterno" optional />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Fecha de Nacimiento *</label>
-                  <input type="date" name="fechaNacimiento" className="auth-input auth-input-plain" value={formData.fechaNacimiento} onChange={handleChange} required />
+                  <input type="date" name="fechaNacimiento" className="auth-input auth-input-plain" value={formData.fechaNacimiento} onChange={handleChange} style={fieldBorder('fechaNacimiento')} required />
+                  <FieldHint name="fechaNacimiento" />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Sexo</label>
@@ -917,9 +1009,10 @@ export const Register = () => {
                     placeholder="ABCD000101HDFRRN09"
                     value={formData.curp}
                     onChange={handleCurpChange}
-                    style={{ textTransform: 'uppercase', fontFamily: 'monospace', letterSpacing: '0.08em' }}
+                    style={{ textTransform: 'uppercase', fontFamily: 'monospace', letterSpacing: '0.08em', ...fieldBorder('curp') }}
                     required
                   />
+                  <FieldHint name="curp" />
                 </div>
 
                 <div className="auth-input-group">
@@ -932,9 +1025,10 @@ export const Register = () => {
                     placeholder="ABCD000101AB1"
                     value={formData.rfc}
                     onChange={handleRfcChange}
-                    style={{ textTransform: 'uppercase', fontFamily: 'monospace', letterSpacing: '0.08em' }}
+                    style={{ textTransform: 'uppercase', fontFamily: 'monospace', letterSpacing: '0.08em', ...fieldBorder('rfc') }}
                     required
                   />
+                  <FieldHint name="rfc" />
                 </div>
               </div>
             )}
@@ -945,8 +1039,9 @@ export const Register = () => {
                   <label className="auth-label">Correo Electrónico *</label>
                   <div className="auth-input-wrapper">
                     <Mail size={16} className="auth-input-icon" />
-                    <input type="email" name="correoElectronico" maxLength={100} className="auth-input" placeholder="usuario@correo.com" value={formData.correoElectronico} onChange={handleChange} required />
+                    <input type="email" name="correoElectronico" maxLength={100} className="auth-input" placeholder="usuario@correo.com" value={formData.correoElectronico} onChange={handleChange} style={fieldBorder('correoElectronico')} required />
                   </div>
+                  <FieldHint name="correoElectronico" />
                 </div>
 
                 <div className="auth-input-group">
@@ -1001,11 +1096,13 @@ export const Register = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.875rem' }}>
                   <div className="auth-input-group">
                     <label className="auth-label">Teléfono Móvil (10 Dígitos) *</label>
-                    <input type="tel" name="telefonoMovil" className="auth-input auth-input-plain" placeholder="4181111111" value={formData.telefonoMovil} onChange={handlePhoneChange} maxLength={10} required />
+                    <input type="tel" name="telefonoMovil" className="auth-input auth-input-plain" placeholder="4181111111" value={formData.telefonoMovil} onChange={handlePhoneChange} maxLength={10} style={fieldBorder('telefonoMovil')} required />
+                    <FieldHint name="telefonoMovil" />
                   </div>
                   <div className="auth-input-group">
                     <label className="auth-label">Teléfono Alternativo</label>
-                    <input type="tel" name="telefonoAlternativo" className="auth-input auth-input-plain" placeholder="8441234567" value={formData.telefonoAlternativo} onChange={handlePhoneChange} maxLength={10} />
+                    <input type="tel" name="telefonoAlternativo" className="auth-input auth-input-plain" placeholder="8441234567" value={formData.telefonoAlternativo} onChange={handlePhoneChange} maxLength={10} style={fieldBorder('telefonoAlternativo')} />
+                    <FieldHint name="telefonoAlternativo" optional />
                   </div>
                 </div>
               </div>
@@ -1035,17 +1132,21 @@ export const Register = () => {
                     placeholder="03940 (Ingresa tu CP para autocompletar)"
                     value={formData.codigoPostal}
                     onChange={handlePostalChange}
+                    style={fieldBorder('codigoPostal')}
                     required
                   />
+                  <FieldHint name="codigoPostal" />
                 </div>
 
                 <div className="auth-input-group" style={{ gridColumn: '1 / -1' }}>
                   <label className="auth-label">Calle / Dirección *</label>
-                  <input type="text" name="calle" maxLength={80} className="auth-input auth-input-plain" placeholder="Av. Revolución" value={formData.calle} onChange={handleChange} required />
+                  <input type="text" name="calle" maxLength={80} className="auth-input auth-input-plain" placeholder="Av. Revolución" value={formData.calle} onChange={handleChange} style={fieldBorder('calle')} required />
+                  <FieldHint name="calle" />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Número Exterior *</label>
-                  <input type="text" name="numeroExterior" maxLength={20} className="auth-input auth-input-plain" placeholder="123" value={formData.numeroExterior} onChange={handleChange} required />
+                  <input type="text" name="numeroExterior" maxLength={20} className="auth-input auth-input-plain" placeholder="123" value={formData.numeroExterior} onChange={handleChange} style={fieldBorder('numeroExterior')} required />
+                  <FieldHint name="numeroExterior" />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Número Interior</label>
@@ -1092,11 +1193,13 @@ export const Register = () => {
 
                 <div className="auth-input-group">
                   <label className="auth-label">Municipio / Alcaldía *</label>
-                  <input type="text" name="municipio" maxLength={80} className="auth-input auth-input-plain" placeholder="Benito Juárez" value={formData.municipio} onChange={handleChange} required />
+                  <input type="text" name="municipio" maxLength={80} className="auth-input auth-input-plain" placeholder="Benito Juárez" value={formData.municipio} onChange={handleChange} style={fieldBorder('municipio')} required />
+                  <FieldHint name="municipio" />
                 </div>
                 <div className="auth-input-group" style={{ gridColumn: '1 / -1' }}>
                   <label className="auth-label">Estado *</label>
-                  <input type="text" name="estado" maxLength={50} className="auth-input auth-input-plain" placeholder="Ciudad de México" value={formData.estado} onChange={handleChange} required />
+                  <input type="text" name="estado" maxLength={50} className="auth-input auth-input-plain" placeholder="Ciudad de México" value={formData.estado} onChange={handleChange} style={fieldBorder('estado')} required />
+                  <FieldHint name="estado" />
                 </div>
               </div>
             )}
@@ -1229,8 +1332,10 @@ export const Register = () => {
                     placeholder="30000.00"
                     value={formData.ingresoMensual}
                     onChange={handleChange}
+                    style={fieldBorder('ingresoMensual')}
                     required
                   />
+                  <FieldHint name="ingresoMensual" />
                 </div>
               </div>
             )}
