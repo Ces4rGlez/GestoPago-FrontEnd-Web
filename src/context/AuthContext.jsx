@@ -94,7 +94,7 @@ export const AuthProvider = ({ children }) => {
     if (!user) return;
     const interval = setInterval(async () => {
       try {
-        await api.get('/auth/session-status');
+        await api.get('/api/v1/auth/session-status');
       } catch (err) {
         if (err.response?.status === 401 && err.response?.data?.codigo === 'SESION_REVOCADA') {
           logoutLocal();

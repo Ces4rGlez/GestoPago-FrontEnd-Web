@@ -53,6 +53,16 @@ export const sanitizeName = (val) => {
     .slice(0, 80);
 };
 
+export const formatTitleCase = (val) => {
+  if (!val || typeof val !== 'string') return '';
+  return val.replace(/\S+/g, (word) => {
+    return word
+      .split('-')
+      .map((part) => (part ? part.charAt(0).toUpperCase() + part.slice(1).toLowerCase() : ''))
+      .join('-');
+  });
+};
+
 export const sanitizeEmail = (email) => {
   if (typeof email !== 'string') return '';
   return email

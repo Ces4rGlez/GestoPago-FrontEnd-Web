@@ -13,7 +13,8 @@ export const API_ENDPOINTS = {
     LOGIN: '/api/v1/auth/login',
     LOGIN_2FA_VERIFY: '/api/v1/auth/login/2fa-verify',
     LOGIN_2FA_RESEND: '/api/v1/auth/login/2fa-resend',
-    LOGOUT: '/api/v1/auth/logout'
+    LOGOUT: '/api/v1/auth/logout',
+    SESSION_STATUS: '/api/v1/auth/session-status'
   },
   CLIENTS: {
     REGISTER: '/api/v1/clientes',

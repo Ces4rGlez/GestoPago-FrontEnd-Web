@@ -11,7 +11,7 @@ import { useTheme } from '../context/ThemeContext';
 import { APP_ROUTES, PAISES_CATALOGO, OCUPACIONES_CATALOGO } from '../constants';
 import {
   validateEmail, validatePassword, validateCurp, validateRfc,
-  sanitizeInput, sanitizeName,
+  sanitizeInput, sanitizeName, formatTitleCase,
   sanitizeEmail, sanitizeDigits, sanitizeAlphanumeric, hasInjectionPattern
 } from '../utils';
 import '../assets/styles/Auth.css';
@@ -165,7 +165,7 @@ export const Register = () => {
     const { name, value } = e.target;
     let cleanVal = value;
     if (['nombre', 'segundoNombre', 'apellidoPaterno', 'apellidoMaterno'].includes(name)) {
-      cleanVal = sanitizeName(value).slice(0, 50);
+      cleanVal = formatTitleCase(sanitizeName(value)).slice(0, 50);
     } else if (name === 'correoElectronico') {
       cleanVal = sanitizeEmail(value).slice(0, 100);
     } else if (name === 'curp' || name === 'rfc') {
