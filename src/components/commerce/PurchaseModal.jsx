@@ -339,7 +339,7 @@ export const PurchaseModal = ({ product, onClose, onSuccess, estatusCuenta, init
               boxShadow: '0 2px 6px -1px rgba(0,0,0,0.05)'
             }}>
               <img
-                src={`/api/gestopago/servicios/${product?.idServicio}/logo`}
+                src={API_ENDPOINTS.GESTO_PAGO.SERVICE_LOGO(product?.idServicio)}
                 alt={product?.servicio || product?.producto}
                 style={{
                   maxWidth: '100%',

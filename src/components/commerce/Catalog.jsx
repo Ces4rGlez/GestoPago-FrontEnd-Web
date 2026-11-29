@@ -338,7 +338,7 @@ export const Catalog = ({ onSelectProduct, initialFilter, selectedProductId }) =
                     padding: '12px 20px'
                   }}>
                     <img
-                      src={`/api/gestopago/servicios/${prod.idServicio}/logo`}
+                      src={API_ENDPOINTS.GESTO_PAGO.SERVICE_LOGO(prod.idServicio)}
                       alt={prod.servicio || prod.producto}
                       loading="lazy"
                       style={{

@@ -26,7 +26,7 @@ export const API_ENDPOINTS = {
     SEND_TX: '/api/gestopago/sendTx',
     OTP_REQUEST: '/api/gestopago/otp/solicitar',
     HISTORY: '/api/gestopago/historial',
-    SERVICE_LOGO: (idServicio) => `/api/gestopago/servicios/${idServicio}/logo`
+    SERVICE_LOGO: (idServicio) => `${import.meta.env.VITE_API_BASE_URL || ''}/api/gestopago/servicios/${idServicio}/logo`
   }
 };
 

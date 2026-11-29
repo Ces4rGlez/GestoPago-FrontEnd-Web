@@ -135,7 +135,7 @@ export const ReceiptModal = ({ receipt, product, onClose }) => {
               <span style={{ color: 'var(--text-primary)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
                 {product?.idServicio && (
                   <img
-                    src={`/api/gestopago/servicios/${product.idServicio}/logo`}
+                    src={API_ENDPOINTS.GESTO_PAGO.SERVICE_LOGO(product.idServicio)}
                     alt=""
                     style={{ width: '22px', height: '22px', objectFit: 'contain' }}
                     onError={(e) => { e.currentTarget.style.display = 'none'; }}
