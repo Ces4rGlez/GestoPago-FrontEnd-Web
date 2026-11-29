@@ -121,6 +121,12 @@ export const Dashboard = () => {
   const isDark = theme === 'dark';
   const esAdmin = user?.rol === 'ADMIN' || user?.correoElectronico === 'admin@gestopago.com';
 
+  useEffect(() => {
+    if (!user) {
+      navigate(APP_ROUTES.LOGIN, { replace: true });
+    }
+  }, [user, navigate]);
+
   const dynamicChartColors = useMemo(() => ({
     recarga: '#0284c7',
     servicio: isDark ? '#818cf8' : '#6366f1',

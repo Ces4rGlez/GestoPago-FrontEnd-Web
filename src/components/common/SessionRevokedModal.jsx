@@ -1,11 +1,19 @@
 import React from 'react';
 import { ShieldAlert, ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks';
+import { APP_ROUTES } from '../../constants';
 
 export const SessionRevokedModal = () => {
   const { sessionRevoked, dismissRevocation } = useAuth();
+  const navigate = useNavigate();
 
   if (!sessionRevoked) return null;
+
+  const handleAction = () => {
+    if (dismissRevocation) dismissRevocation();
+    navigate(APP_ROUTES.LOGIN, { replace: true });
+  };
 
   return (
     <div style={{
@@ -15,7 +23,7 @@ export const SessionRevokedModal = () => {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      zIndex: 110,
+      zIndex: 9999,
       padding: '1.5rem'
     }}>
       <div style={{
@@ -63,7 +71,7 @@ export const SessionRevokedModal = () => {
 
         <button
           type="button"
-          onClick={dismissRevocation}
+          onClick={handleAction}
           style={{
             width: '100%',
             padding: '0.75rem 1rem',

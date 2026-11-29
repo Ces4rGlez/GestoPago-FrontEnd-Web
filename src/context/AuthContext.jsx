@@ -96,12 +96,12 @@ export const AuthProvider = ({ children }) => {
       try {
         await api.get('/api/v1/auth/session-status');
       } catch (err) {
-        if (err.response?.status === 401 && err.response?.data?.codigo === 'SESION_REVOCADA') {
+        if (err.response?.status === 401) {
           logoutLocal();
           setSessionRevokedMessage(err.response?.data?.message || 'Tu sesión fue cerrada porque iniciaste sesión desde otro dispositivo.');
         }
       }
-    }, 4000);
+    }, 2000);
     return () => clearInterval(interval);
   }, [user]);
 
@@ -226,7 +226,9 @@ export const AuthProvider = ({ children }) => {
         user,
         loading,
         sessionConflict,
+        sessionRevoked: sessionRevokedMessage,
         sessionRevokedMessage,
+        sessionExpired: sessionExpiredMessage,
         sessionExpiredMessage,
         accountBlockedMessage,
         login,
@@ -236,6 +238,7 @@ export const AuthProvider = ({ children }) => {
         resolveConflict,
         cancelConflict,
         updateUserData,
+        dismissRevocation: dismissSessionRevoked,
         dismissSessionRevoked,
         dismissSessionExpired,
         dismissAccountBlocked
