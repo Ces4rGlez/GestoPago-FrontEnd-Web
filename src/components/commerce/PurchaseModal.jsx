@@ -3,6 +3,7 @@ import { X, Smartphone, Zap, ShieldCheck, Mail, KeyRound, Lock, AlertCircle, Loa
 import { commerceService } from '../../services';
 import { useAuth } from '../../hooks';
 import { formatCurrency, sanitizeInput, sanitizeDigits, pinRateLimiter, saveInterruptedTransaction, clearInterruptedTransaction } from '../../utils';
+import { API_ENDPOINTS } from '../../constants';
 
 export const PurchaseModal = ({ product, onClose, onSuccess, estatusCuenta, initialValues = null }) => {
   const { user, updateUserData, accountBlocked } = useAuth();

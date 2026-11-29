@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, XCircle, Printer, X, ShieldCheck } from 'lucide-react';
 import { formatCurrency, formatDateTime } from '../../utils';
+import { API_ENDPOINTS } from '../../constants';
 
 export const ReceiptModal = ({ receipt, product, onClose }) => {
   if (!receipt) return null;

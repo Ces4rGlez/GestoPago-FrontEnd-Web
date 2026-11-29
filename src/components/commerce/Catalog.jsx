@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { commerceService } from '../../services';
 import { formatCurrency, sanitizeSearch } from '../../utils';
+import { API_ENDPOINTS } from '../../constants';
 
 export const Catalog = ({ onSelectProduct, initialFilter, selectedProductId }) => {
   const [products, setProducts] = useState([]);
