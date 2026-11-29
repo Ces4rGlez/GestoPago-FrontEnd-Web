@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-base: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --border-color: #e2e8f0;
+  --border-subtle: #edf2f7;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --header-bg: #ffffff;
+  --card-bg: #ffffff;
+  --card-border: #e2e8f0;
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1;
+  --btn-primary: #0284c7;
+  --btn-primary-hover: #0369a1;
+  --pill-bg: #f1f5f9;
+  --pill-border: #e2e8f0;
+  --accent-cyan: #0284c7;
+  --accent-cyan-bg: #e0f2fe;
+  --accent-indigo: #4f46e5;
+  --accent-indigo-bg: #e0e7ff;
+  --success-text: #059669;
+  --success-bg: #eaf3ed;
+  --success-border: #c8e0d1;
+  --danger-text: #dc2626;
+  --danger-bg: #fee2e2;
+  --danger-border: #fecaca;
+  --chart-spent: #ef4444;
+  --chart-available: #10b981;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-base: #0b0f19;
+  --bg-surface: #111726;
+  --bg-elevated: #162033;
+  --border-color: #202b42;
+  --border-subtle: #182236;
+  --text-primary: #e6edf3;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --header-bg: #0e1422;
+  --card-bg: #111726;
+  --card-border: #202b42;
+  --input-bg: #0d1322;
+  --input-border: #24324f;
+  --btn-primary: #0284c7;
+  --btn-primary-hover: #0369a1;
+  --pill-bg: #151d30;
+  --pill-border: #202b42;
+  --accent-cyan: #38bdf8;
+  --accent-cyan-bg: rgba(56, 189, 248, 0.12);
+  --accent-indigo: #818cf8;
+  --accent-indigo-bg: rgba(129, 140, 248, 0.12);
+  --success-text: #34d399;
+  --success-bg: rgba(52, 211, 153, 0.12);
+  --success-border: rgba(52, 211, 153, 0.25);
+  --danger-text: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.12);
+  --danger-border: rgba(248, 113, 113, 0.25);
+  --chart-spent: #f87171;
+  --chart-available: #34d399;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
