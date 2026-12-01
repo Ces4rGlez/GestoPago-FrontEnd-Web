@@ -312,7 +312,12 @@ export const Dashboard = () => {
     clearInterruptedTransaction();
     setPendingDraft(null);
     setReceiptProduct(product);
-    setActiveReceipt(result);
+    setActiveReceipt({
+      ...result,
+      numeroCuenta: result?.numeroCuenta || user?.numeroCuenta,
+      tipoFront: result?.tipoFront ?? product?.tipoFront,
+      legend: result?.legend || product?.legend
+    });
     if (result?.exitoso && result?.saldoNuevo !== undefined && result.saldoNuevo !== null) {
       setSaldoActual(result.saldoNuevo);
       updateUserData({ saldo: result.saldoNuevo });

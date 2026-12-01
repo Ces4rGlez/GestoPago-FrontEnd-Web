@@ -21,6 +21,14 @@ export const ReceiptModal = ({ receipt, product, onClose }) => {
     window.print();
   };
 
+  const legendText = receipt.legend || product?.legend;
+  const tipoOperacion = (receipt.tipoFront === 2 || product?.tipoFront === 2)
+    ? 'Pago de Servicio'
+    : 'Recarga Telefónica';
+  const cuentaMask = receipt.numeroCuenta
+    ? `****${String(receipt.numeroCuenta).slice(-4)}`
+    : null;
+
   return (
     <div style={{
       position: 'fixed',
@@ -36,10 +44,11 @@ export const ReceiptModal = ({ receipt, product, onClose }) => {
       <div style={{
         maxWidth: '30rem',
         width: '100%',
+        maxHeight: '92vh',
+        overflowY: 'auto',
         backgroundColor: 'var(--card-bg)',
         border: '1px solid var(--card-border)',
         borderRadius: '16px',
-        overflow: 'hidden',
         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
       }}>
         <div style={{
@@ -132,7 +141,14 @@ export const ReceiptModal = ({ receipt, product, onClose }) => {
             )}
 
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Producto / Concepto</span>
+              <span style={{ color: 'var(--text-muted)' }}>Tipo de Operación</span>
+              <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
+                {tipoOperacion}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem' }}>
+              <span style={{ color: 'var(--text-muted)' }}>Producto / Servicio</span>
               <span style={{ color: 'var(--text-primary)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
                 {product?.idServicio && (
                   <img
@@ -142,12 +158,21 @@ export const ReceiptModal = ({ receipt, product, onClose }) => {
                     onError={(e) => { e.currentTarget.style.display = 'none'; }}
                   />
                 )}
-                {receipt.producto || receipt.servicio || product?.producto || product?.nombre || product?.servicio || (receipt.tipoFront === 1 ? 'Recarga Telefónica' : 'Pago de Servicio')}
+                {receipt.producto || receipt.servicio || product?.producto || product?.nombre || product?.servicio || tipoOperacion}
               </span>
             </div>
 
+            {receipt.upc && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Folio UPC</span>
+                <span style={{ color: 'var(--text-primary)', fontFamily: 'monospace', fontWeight: 700 }}>
+                  {receipt.upc}
+                </span>
+              </div>
+            )}
+
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Folio GestoPago (TxID)</span>
+              <span style={{ color: 'var(--text-muted)' }}>ID de Transacción</span>
               <span style={{ color: 'var(--text-primary)', fontFamily: 'monospace', fontWeight: 700 }}>
                 {receipt.idTxGestoPago || receipt.idTx || receipt.idTransaccion || receipt.referencia || 'N/A'}
               </span>
@@ -170,15 +195,31 @@ export const ReceiptModal = ({ receipt, product, onClose }) => {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Importe Cobrado</span>
+              <span style={{ color: 'var(--text-muted)' }}>Importe</span>
               <span style={{ color: isExitoso ? 'var(--success-text, #10b981)' : 'var(--text-muted)', fontWeight: 800, fontSize: '1rem' }}>
                 {formatCurrency(receipt.montoCobrado || receipt.monto || receipt.importe || 0)}
               </span>
             </div>
 
-            {receipt.saldoNuevo !== undefined && receipt.saldoNuevo !== null && isExitoso && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem' }}>
+              <span style={{ color: 'var(--text-muted)' }}>Comisión</span>
+              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                {formatCurrency(receipt.comision || 0)}
+              </span>
+            </div>
+
+            {cuentaMask && (
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem' }}>
-                <span style={{ color: 'var(--text-muted)' }}>Saldo Restante</span>
+                <span style={{ color: 'var(--text-muted)' }}>Cuenta de Cargo</span>
+                <span style={{ color: 'var(--text-primary)', fontFamily: 'monospace', fontWeight: 700 }}>
+                  {cuentaMask}
+                </span>
+              </div>
+            )}
+
+            {receipt.saldoNuevo !== undefined && receipt.saldoNuevo !== null && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Saldo Disponible</span>
                 <span style={{ color: '#0284c7', fontWeight: 800 }}>
                   {formatCurrency(receipt.saldoNuevo)}
                 </span>
@@ -186,12 +227,30 @@ export const ReceiptModal = ({ receipt, product, onClose }) => {
             )}
 
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Fecha de Emisión</span>
+              <span style={{ color: 'var(--text-muted)' }}>Fecha de Operación</span>
               <span style={{ color: 'var(--text-secondary)' }}>
                 {formatDateTime(receipt.fechaRegistro || receipt.fecha || receipt.fechaCreacion || new Date())}
               </span>
             </div>
           </div>
+
+          {legendText && (
+            <div style={{
+              backgroundColor: 'rgba(2, 132, 199, 0.08)',
+              borderLeft: '3px solid #0284c7',
+              borderRadius: '8px',
+              padding: '0.85rem 1rem',
+              marginBottom: '1.25rem',
+              fontSize: '0.78rem',
+              color: 'var(--text-secondary)',
+              lineHeight: 1.5
+            }}>
+              <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.2rem' }}>
+                Información del proveedor
+              </strong>
+              <span>{legendText}</span>
+            </div>
+          )}
 
           {receipt.pin && isExitoso && (
             <div style={{

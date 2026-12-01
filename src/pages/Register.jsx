@@ -48,6 +48,32 @@ export const Register = () => {
 
   const [activeSlide, setActiveSlide] = useState(0);
   const slideTimer = useRef(null);
+  const [paisesLista, setPaisesLista] = useState(PAISES_CATALOGO);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('https://restcountries.com/v3.1/all?fields=cca3,name,translations')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !Array.isArray(data) || data.length === 0) return;
+        const mapped = data
+          .filter((c) => c.cca3 && (c.translations?.spa?.common || c.name?.common))
+          .map((c) => ({
+            codigo: String(c.cca3).toUpperCase(),
+            nombre: c.translations?.spa?.common || c.name?.common
+          }))
+          .sort((a, b) => {
+            if (a.codigo === 'MEX') return -1;
+            if (b.codigo === 'MEX') return 1;
+            return a.nombre.localeCompare(b.nombre, 'es');
+          });
+        if (mapped.length > 0) setPaisesLista(mapped);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     slideTimer.current = setInterval(() => {
@@ -1062,9 +1088,9 @@ export const Register = () => {
                     value={formData.nacionalidad}
                     onChange={handleChange}
                   >
-                    {PAISES_CATALOGO.map((p) => (
+                    {paisesLista.map((p) => (
                       <option key={p.codigo} value={p.codigo}>
-                        {p.nombre}
+                        {p.nombre} ({p.codigo})
                       </option>
                     ))}
                   </select>
@@ -1450,19 +1476,22 @@ export const Register = () => {
 
                 <div className="auth-input-group">
                   <label className="auth-label">Ingreso Mensual (MXN) *</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="1"
-                    max="100000000"
+                  <select
                     name="ingresoMensual"
                     className="auth-input auth-input-plain"
-                    placeholder="30000.00"
                     value={formData.ingresoMensual}
                     onChange={handleChange}
                     style={fieldBorder('ingresoMensual')}
                     required
-                  />
+                  >
+                    <option value="">Selecciona tu rango de sueldo mensual</option>
+                    <option value="5000.00">Menos de $5,000 MXN</option>
+                    <option value="10000.00">$5,000 - $10,000 MXN</option>
+                    <option value="15000.00">$10,001 - $20,000 MXN</option>
+                    <option value="30000.00">$20,001 - $35,000 MXN</option>
+                    <option value="45000.00">$35,001 - $50,000 MXN</option>
+                    <option value="60000.00">Más de $50,000 MXN</option>
+                  </select>
                   <FieldHint name="ingresoMensual" />
                 </div>
               </div>
