@@ -79,6 +79,9 @@ export const Login2FaModal = ({
     setLoading(true);
     try {
       const res = await onVerify(cleanOtp);
+      if (res?.conflict) {
+        return;
+      }
       if (!res?.success) {
         setErrorMessage(res?.error || 'Código de seguridad incorrecto o expirado');
       }

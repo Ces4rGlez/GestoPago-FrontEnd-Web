@@ -175,6 +175,10 @@ export const Login = () => {
       navigate(isAdmin ? APP_ROUTES.ADMIN : APP_ROUTES.DASHBOARD, { replace: true });
       return { success: true };
     }
+    if (result.conflict) {
+      setStep2Fa(false);
+      return { conflict: true };
+    }
     return { success: false, error: result.error || 'Código de seguridad incorrecto o expirado' };
   };
 
@@ -204,6 +208,8 @@ export const Login = () => {
       setForceCloseSession(false);
       const isAdmin = result.data?.rol === 'ADMIN' || result.data?.correoElectronico === 'admin@gestopago.com';
       navigate(isAdmin ? APP_ROUTES.ADMIN : APP_ROUTES.DASHBOARD, { replace: true });
+    } else if (result.conflict) {
+      setStep2Fa(false);
     } else {
       setErrorMessage(result.error || 'Código de verificación incorrecto o expirado');
     }
