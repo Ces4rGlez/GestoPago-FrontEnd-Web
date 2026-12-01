@@ -137,7 +137,7 @@ export const AuthProvider = ({ children }) => {
         });
         return { conflict: true, data: conflictData };
       }
-      const msg = error.response?.data?.message || 'Error al autenticar credenciales';
+      const msg = error.response?.data?.message || (error.response ? 'Error al autenticar credenciales' : 'No se pudo conectar con el servidor. Espera unos segundos e intenta de nuevo.');
       return { success: false, error: msg };
     } finally {
       setLoading(false);

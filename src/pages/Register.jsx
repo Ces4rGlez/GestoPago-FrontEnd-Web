@@ -36,10 +36,9 @@ const AUTH_CAROUSEL_IMAGES = [
 
 const STEPS = [
   { id: 1, label: 'Personales', icon: User },
-  { id: 2, label: 'Fiscal (SAT)', icon: FileText },
-  { id: 3, label: 'Contacto & Clave', icon: Phone },
-  { id: 4, label: 'Domicilio', icon: Home },
-  { id: 5, label: 'Laboral', icon: Building2 }
+  { id: 2, label: 'Contacto & Clave', icon: Phone },
+  { id: 3, label: 'Domicilio', icon: Home },
+  { id: 4, label: 'Laboral', icon: Building2 }
 ];
 
 export const Register = () => {
@@ -377,14 +376,12 @@ export const Register = () => {
       if (formData.apellidoMaterno && hasInjectionPattern(formData.apellidoMaterno)) return 'El apellido materno contiene caracteres o patrones no permitidos.';
 
       if (!formData.fechaNacimiento) return 'La fecha de nacimiento es obligatoria.';
-    }
-    if (step === 2) {
       if (formData.curp.length !== 18) return 'La CURP debe tener exactamente 18 caracteres.';
       if (!/^[A-Z]{4}\d{6}[HM][A-Z]{5}[0-9A-Z]\d$/.test(formData.curp)) return 'El formato de la CURP es inválido.';
       if (formData.rfc.length < 12 || formData.rfc.length > 13) return 'El RFC debe tener entre 12 y 13 caracteres.';
       if (hasInjectionPattern(formData.curp) || hasInjectionPattern(formData.rfc)) return 'Patrón de datos no permitido en documentos fiscales.';
     }
-    if (step === 3) {
+    if (step === 2) {
       const correo = formData.correoElectronico.trim().toLowerCase();
       if (!correo || !validateEmail(correo)) return 'Ingresa un correo electrónico válido.';
       if (correo.length > 100) return 'El correo no puede exceder 100 caracteres.';
@@ -394,7 +391,7 @@ export const Register = () => {
       if (formData.telefonoMovil.length !== 10) return 'El teléfono celular debe tener exactamente 10 dígitos.';
       if (formData.telefonoAlternativo && formData.telefonoAlternativo.length !== 10) return 'El teléfono alternativo debe tener 10 dígitos.';
     }
-    if (step === 4) {
+    if (step === 3) {
       if (!formData.calle.trim()) return 'La calle es obligatoria.';
       if (formData.calle.length > 80) return 'La calle no puede exceder 80 caracteres.';
       if (hasInjectionPattern(formData.calle)) return 'La calle contiene caracteres no permitidos.';
@@ -418,7 +415,7 @@ export const Register = () => {
 
       if (formData.codigoPostal.length !== 5) return 'El código postal debe tener 5 dígitos.';
     }
-    if (step === 5) {
+    if (step === 4) {
       if (!formData.ocupacion.trim()) return 'La ocupación es obligatoria.';
       if (formData.ocupacion.length > 80) return 'La ocupación no puede exceder 80 caracteres.';
       if (hasInjectionPattern(formData.ocupacion)) return 'La ocupación contiene caracteres no permitidos.';
@@ -986,11 +983,10 @@ export const Register = () => {
             letterSpacing: '-0.03em',
             marginBottom: '0.35rem'
           }}>
-            {step === 1 && 'Datos Personales'}
-            {step === 2 && 'Cédula Fiscal y Poblacional'}
-            {step === 3 && 'Seguridad y Acceso'}
-            {step === 4 && 'Domicilio Particular'}
-            {step === 5 && 'Perfil Ocupacional'}
+            {step === 1 && 'Datos Personales y Fiscales'}
+            {step === 2 && 'Seguridad y Acceso'}
+            {step === 3 && 'Domicilio Particular'}
+            {step === 4 && 'Perfil Ocupacional'}
           </h1>
 
           <p style={{
@@ -999,11 +995,10 @@ export const Register = () => {
             marginBottom: '1.75rem',
             lineHeight: 1.5
           }}>
-            {step === 1 && 'Ingresa tus datos como aparecen en tu identificación oficial vigente.'}
-            {step === 2 && 'Ingresa tu CURP y RFC para la conciliación ante autoridades fiscales.'}
-            {step === 3 && 'Define tu correo y contraseña maestra para autenticar tus operaciones.'}
-            {step === 4 && 'Dirección de residencia para el comprobante de domicilio digital.'}
-            {step === 5 && 'Declaración de ingresos para cumplimiento de límites transaccionales.'}
+            {step === 1 && 'Ingresa tus datos personales, CURP y RFC como aparecen en tu identificación oficial vigente.'}
+            {step === 2 && 'Define tu correo y contraseña maestra para autenticar tus operaciones.'}
+            {step === 3 && 'Dirección de residencia para el comprobante de domicilio digital.'}
+            {step === 4 && 'Declaración de ingresos para cumplimiento de límites transaccionales.'}
           </p>
 
           {stepError && (
@@ -1074,12 +1069,8 @@ export const Register = () => {
                     ))}
                   </select>
                 </div>
-              </div>
-            )}
 
-            {step === 2 && (
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: '0.75rem' }}>
+                <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
                   <button
                     type="button"
                     onClick={generateDemoFiscalData}
@@ -1136,7 +1127,7 @@ export const Register = () => {
               </div>
             )}
 
-            {step === 3 && (
+            {step === 2 && (
               <div>
                 <div className="auth-input-group">
                   <label className="auth-label">Correo Electrónico *</label>
@@ -1211,7 +1202,7 @@ export const Register = () => {
               </div>
             )}
 
-            {step === 4 && (
+            {step === 3 && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.875rem' }}>
                 <div className="auth-input-group" style={{ gridColumn: '1 / -1' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
@@ -1341,7 +1332,7 @@ export const Register = () => {
               </div>
             )}
 
-            {step === 5 && (
+            {step === 4 && (
               <div style={{ display: 'grid', gap: '0.875rem' }}>
                 <div className="auth-input-group">
                   <label className="auth-label">Ocupación / Profesión *</label>
