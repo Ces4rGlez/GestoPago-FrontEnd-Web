@@ -662,7 +662,11 @@ export const Register = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
+    if (step < STEPS.length) {
+      handleNext();
+      return;
+    }
     const err = validateStep();
     if (err) { setStepError(err); return; }
 
@@ -1846,6 +1850,7 @@ export const Register = () => {
 
               {step < STEPS.length ? (
                 <button
+                  key="btn-next"
                   type="button"
                   onClick={handleNext}
                   className="auth-btn-primary"
@@ -1856,7 +1861,9 @@ export const Register = () => {
                 </button>
               ) : (
                 <button
-                  type="submit"
+                  key="btn-submit"
+                  type="button"
+                  onClick={handleSubmit}
                   className="auth-btn-primary"
                   style={{ flex: 2, backgroundColor: '#0284c7' }}
                   disabled={loading}
