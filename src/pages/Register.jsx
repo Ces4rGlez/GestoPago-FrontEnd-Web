@@ -34,11 +34,48 @@ const AUTH_CAROUSEL_IMAGES = [
   }
 ];
 
+const ENTIDADES_NACIMIENTO = [
+  { codigo: 'AS', nombre: 'Aguascalientes' },
+  { codigo: 'BC', nombre: 'Baja California' },
+  { codigo: 'BS', nombre: 'Baja California Sur' },
+  { codigo: 'CC', nombre: 'Campeche' },
+  { codigo: 'CL', nombre: 'Coahuila' },
+  { codigo: 'CM', nombre: 'Colima' },
+  { codigo: 'CS', nombre: 'Chiapas' },
+  { codigo: 'CH', nombre: 'Chihuahua' },
+  { codigo: 'DF', nombre: 'Ciudad de México' },
+  { codigo: 'DG', nombre: 'Durango' },
+  { codigo: 'GT', nombre: 'Guanajuato' },
+  { codigo: 'GR', nombre: 'Guerrero' },
+  { codigo: 'HG', nombre: 'Hidalgo' },
+  { codigo: 'JC', nombre: 'Jalisco' },
+  { codigo: 'MC', nombre: 'Estado de México' },
+  { codigo: 'MN', nombre: 'Michoacán' },
+  { codigo: 'MS', nombre: 'Morelos' },
+  { codigo: 'NT', nombre: 'Nayarit' },
+  { codigo: 'NL', nombre: 'Nuevo León' },
+  { codigo: 'OC', nombre: 'Oaxaca' },
+  { codigo: 'PL', nombre: 'Puebla' },
+  { codigo: 'QT', nombre: 'Querétaro' },
+  { codigo: 'QR', nombre: 'Quintana Roo' },
+  { codigo: 'SP', nombre: 'San Luis Potosí' },
+  { codigo: 'SL', nombre: 'Sinaloa' },
+  { codigo: 'SR', nombre: 'Sonora' },
+  { codigo: 'TC', nombre: 'Tabasco' },
+  { codigo: 'TS', nombre: 'Tamaulipas' },
+  { codigo: 'TL', nombre: 'Tlaxcala' },
+  { codigo: 'VZ', nombre: 'Veracruz' },
+  { codigo: 'YN', nombre: 'Yucatán' },
+  { codigo: 'ZS', nombre: 'Zacatecas' },
+  { codigo: 'NE', nombre: 'Nacido en el Extranjero' }
+];
+
 const STEPS = [
   { id: 1, label: 'Personales', icon: User },
   { id: 2, label: 'Contacto & Clave', icon: Phone },
   { id: 3, label: 'Domicilio', icon: Home },
-  { id: 4, label: 'Laboral', icon: Building2 }
+  { id: 4, label: 'Laboral', icon: Building2 },
+  { id: 5, label: 'Confirmación', icon: CheckCircle2 }
 ];
 
 export const Register = () => {
@@ -113,6 +150,7 @@ export const Register = () => {
   });
 
   const [showPassword, setShowPassword] = useState(false);
+  const [entidadNacimiento, setEntidadNacimiento] = useState('DF');
   const [loading, setLoading] = useState(false);
   const [stepError, setStepError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -158,7 +196,7 @@ export const Register = () => {
           const dataTerio = await resTerio.json();
           const items = dataTerio?.datos || [];
           if (items.length > 0) {
-            itemsEncontrados = items;
+            itemsEncontrados = [...items];
             items.forEach((i) => {
               if (i.asentamiento && !coloniasEncontradas.includes(i.asentamiento)) {
                 coloniasEncontradas.push(i.asentamiento);
@@ -174,6 +212,24 @@ export const Register = () => {
               }
             });
           }
+        }
+      } catch (_) {}
+
+      try {
+        const resNearby = await fetch(`https://cp.terio.dev/v1/buscar?texto=${cp.slice(0, 3)}&limite=100`);
+        if (resNearby.ok) {
+          const dataNearby = await resNearby.json();
+          const nearbyItems = dataNearby?.datos || [];
+          nearbyItems.forEach((i) => {
+            itemsEncontrados.push(i);
+            if (i.estado && !estadosEncontrados.includes(i.estado)) {
+              estadosEncontrados.push(i.estado);
+            }
+            const mun = i.municipio || i.ciudad;
+            if (mun && !municipiosEncontrados.includes(mun)) {
+              municipiosEncontrados.push(mun);
+            }
+          });
         }
       } catch (_) {}
 
@@ -197,6 +253,12 @@ export const Register = () => {
         }
       } catch (_) {}
 
+      ENTIDADES_NACIMIENTO.forEach((e) => {
+        if (e.codigo !== 'NE' && !estadosEncontrados.includes(e.nombre)) {
+          estadosEncontrados.push(e.nombre);
+        }
+      });
+
       if (coloniasEncontradas.length > 0 || municipiosEncontrados.length > 0 || estadosEncontrados.length > 0) {
         setItemsCp(itemsEncontrados);
         setColoniasDisponibles(coloniasEncontradas);
@@ -208,11 +270,108 @@ export const Register = () => {
           municipio: municipioDetectado || prev.municipio,
           colonia: coloniasEncontradas[0] || prev.colonia
         }));
+        setFieldErrors((prev) => ({
+          ...prev,
+          estado: estadoDetectado ? '' : prev.estado,
+          municipio: municipioDetectado ? '' : prev.municipio,
+          colonia: coloniasEncontradas[0] ? '' : prev.colonia
+        }));
         setCpExito(true);
       }
     } catch (_) {
     } finally {
       setBuscandoCp(false);
+    }
+  };
+
+  const handleMunicipioSelect = async (nuevoMun) => {
+    setFormData((prev) => ({ ...prev, municipio: nuevoMun }));
+    setFieldErrors((prev) => ({ ...prev, municipio: validateField('municipio', nuevoMun) }));
+
+    let matchedItems = itemsCp.filter((i) => (i.municipio || i.ciudad) === nuevoMun);
+    if (matchedItems.length === 0) {
+      try {
+        const res = await fetch(`https://cp.terio.dev/v1/buscar?texto=${encodeURIComponent(nuevoMun)}&limite=30`);
+        if (res.ok) {
+          const data = await res.json();
+          matchedItems = (data?.datos || []).filter((i) => (i.municipio || i.ciudad) === nuevoMun);
+          if (matchedItems.length === 0) matchedItems = data?.datos || [];
+        }
+      } catch (_) {}
+    }
+
+    if (matchedItems.length > 0) {
+      const firstMatch = matchedItems[0];
+      const newCp = String(firstMatch.codigo_postal || firstMatch.cp || '').replace(/\D/g, '').slice(0, 5);
+      const newEstado = firstMatch.estado || formData.estado;
+      const newCols = [];
+      matchedItems.forEach((i) => {
+        if (i.asentamiento && !newCols.includes(i.asentamiento)) newCols.push(i.asentamiento);
+      });
+      if (newCols.length > 0) setColoniasDisponibles(newCols);
+      setFormData((prev) => ({
+        ...prev,
+        municipio: nuevoMun,
+        estado: newEstado,
+        codigoPostal: newCp.length === 5 ? newCp : prev.codigoPostal,
+        colonia: newCols[0] || prev.colonia
+      }));
+      if (newCp.length === 5) {
+        setFieldErrors((prev) => ({
+          ...prev,
+          codigoPostal: validateField('codigoPostal', newCp),
+          estado: '',
+          colonia: newCols[0] ? '' : prev.colonia
+        }));
+      }
+    }
+  };
+
+  const handleEstadoSelect = async (nuevoEstado) => {
+    setFormData((prev) => ({ ...prev, estado: nuevoEstado }));
+    setFieldErrors((prev) => ({ ...prev, estado: validateField('estado', nuevoEstado) }));
+
+    let matchedItems = itemsCp.filter((i) => i.estado === nuevoEstado);
+    if (matchedItems.length === 0) {
+      try {
+        const res = await fetch(`https://cp.terio.dev/v1/buscar?texto=${encodeURIComponent(nuevoEstado)}&limite=50`);
+        if (res.ok) {
+          const data = await res.json();
+          matchedItems = (data?.datos || []).filter((i) => i.estado === nuevoEstado);
+          if (matchedItems.length === 0) matchedItems = data?.datos || [];
+        }
+      } catch (_) {}
+    }
+
+    if (matchedItems.length > 0) {
+      const newMuns = [];
+      const newCols = [];
+      matchedItems.forEach((i) => {
+        const m = i.municipio || i.ciudad;
+        if (m && !newMuns.includes(m)) newMuns.push(m);
+        if (i.asentamiento && !newCols.includes(i.asentamiento)) newCols.push(i.asentamiento);
+      });
+      const firstMatch = matchedItems[0];
+      const newCp = String(firstMatch.codigo_postal || firstMatch.cp || '').replace(/\D/g, '').slice(0, 5);
+      const firstMun = newMuns[0] || formData.municipio;
+      if (newMuns.length > 0) setMunicipiosDisponibles(newMuns);
+      if (newCols.length > 0) setColoniasDisponibles(newCols);
+      setItemsCp((prev) => [...matchedItems, ...prev]);
+      setFormData((prev) => ({
+        ...prev,
+        estado: nuevoEstado,
+        municipio: firstMun,
+        codigoPostal: newCp.length === 5 ? newCp : prev.codigoPostal,
+        colonia: newCols[0] || prev.colonia
+      }));
+      if (newCp.length === 5) {
+        setFieldErrors((prev) => ({
+          ...prev,
+          codigoPostal: validateField('codigoPostal', newCp),
+          municipio: '',
+          colonia: newCols[0] ? '' : prev.colonia
+        }));
+      }
     }
   };
 
@@ -232,6 +391,11 @@ export const Register = () => {
       cleanVal = value.replace(/[^0-9.]/g, '').slice(0, 12);
     } else if (name === 'nacionalidad') {
       cleanVal = sanitizeAlphanumeric(value).toUpperCase().slice(0, 3);
+      if (cleanVal !== 'MEX') {
+        setEntidadNacimiento('NE');
+      } else if (entidadNacimiento === 'NE') {
+        setEntidadNacimiento('DF');
+      }
     } else {
       cleanVal = sanitizeInput(value);
     }
@@ -366,8 +530,7 @@ export const Register = () => {
     const dateDigits = `${yStr}${mStr}${dStr}`;
     const sexoCurp = formData.sexo === 'F' ? 'M' : 'H';
 
-    const estadoNorm = (formData.estado || '').trim().toUpperCase();
-    const estadoCode = ESTADOS_MAP[estadoNorm] || (formData.nacionalidad !== 'MEX' ? 'NE' : 'GT');
+    const estadoCode = formData.nacionalidad !== 'MEX' ? 'NE' : (entidadNacimiento || 'DF');
 
     const consPaterno = getInternalConsonant(paterno);
     const consMaterno = getInternalConsonant(materno);
@@ -387,18 +550,18 @@ export const Register = () => {
     if (step === 1) {
       if (!formData.nombre.trim()) return 'El nombre es obligatorio.';
       if (formData.nombre.trim().length < 2) return 'El nombre debe tener al menos 2 caracteres.';
-      if (formData.nombre.trim().length > 30) return 'El nombre no puede exceder 30 caracteres.';
+      if (formData.nombre.trim().length > 15) return 'El nombre no puede exceder 15 caracteres.';
       if (hasInjectionPattern(formData.nombre)) return 'El nombre contiene caracteres o patrones no permitidos.';
 
-      if (formData.segundoNombre && formData.segundoNombre.trim().length > 30) return 'El segundo nombre no puede exceder 30 caracteres.';
+      if (formData.segundoNombre && formData.segundoNombre.trim().length > 15) return 'El segundo nombre no puede exceder 15 caracteres.';
       if (formData.segundoNombre && hasInjectionPattern(formData.segundoNombre)) return 'El segundo nombre contiene caracteres o patrones no permitidos.';
 
       if (!formData.apellidoPaterno.trim()) return 'El apellido paterno es obligatorio.';
       if (formData.apellidoPaterno.trim().length < 2) return 'El apellido paterno debe tener al menos 2 caracteres.';
-      if (formData.apellidoPaterno.trim().length > 30) return 'El apellido paterno no puede exceder 30 caracteres.';
+      if (formData.apellidoPaterno.trim().length > 15) return 'El apellido paterno no puede exceder 15 caracteres.';
       if (hasInjectionPattern(formData.apellidoPaterno)) return 'El apellido paterno contiene caracteres o patrones no permitidos.';
 
-      if (formData.apellidoMaterno && formData.apellidoMaterno.trim().length > 30) return 'El apellido materno no puede exceder 30 caracteres.';
+      if (formData.apellidoMaterno && formData.apellidoMaterno.trim().length > 15) return 'El apellido materno no puede exceder 15 caracteres.';
       if (formData.apellidoMaterno && hasInjectionPattern(formData.apellidoMaterno)) return 'El apellido materno contiene caracteres o patrones no permitidos.';
 
       if (!formData.fechaNacimiento) return 'La fecha de nacimiento es obligatoria.';
@@ -413,7 +576,7 @@ export const Register = () => {
       if (correo.length > 80) return 'El correo no puede exceder 80 caracteres.';
       if (hasInjectionPattern(correo)) return 'El correo contiene caracteres no permitidos.';
       if (!pwdAnalysis.isValid) return 'La contraseña debe tener mínimo 8 caracteres, mayúscula, minúscula, número y símbolo.';
-      if (formData.password.length > 64) return 'La contraseña no puede exceder 64 caracteres.';
+      if (formData.password.length > 12) return 'La contraseña no puede exceder 12 caracteres.';
       if (formData.telefonoMovil.length !== 10) return 'El teléfono celular debe tener exactamente 10 dígitos.';
       if (formData.telefonoAlternativo && formData.telefonoAlternativo.length !== 10) return 'El teléfono alternativo debe tener 10 dígitos.';
     }
@@ -566,12 +729,12 @@ export const Register = () => {
       case 'apellidoPaterno':
         if (!val.trim()) return 'Campo obligatorio.';
         if (val.trim().length < 2) return 'Mínimo 2 caracteres.';
-        if (val.trim().length > 30) return `Excede el máximo de 30 caracteres (${val.trim().length}/30).`;
+        if (val.trim().length > 15) return `Excede el máximo de 15 caracteres (${val.trim().length}/15).`;
         return '';
       case 'segundoNombre':
       case 'apellidoMaterno':
         if (val.trim().length > 0 && val.trim().length < 2) return 'Mínimo 2 caracteres.';
-        if (val.trim().length > 30) return `Excede el máximo de 30 caracteres (${val.trim().length}/30).`;
+        if (val.trim().length > 15) return `Excede el máximo de 15 caracteres (${val.trim().length}/15).`;
         return '';
       case 'fechaNacimiento':
         if (!val) return 'Fecha obligatoria.';
@@ -595,8 +758,8 @@ export const Register = () => {
         return '';
       case 'password':
         if (!val) return 'Contraseña obligatoria.';
-        if (val.length > 64) return `Excede el máximo de 64 caracteres (${val.length}/64).`;
-        if (!validatePassword(val).isValid) return 'Requiere 8+ caracteres, mayús., minús., núm. y símbolo.';
+        if (val.length > 12) return `Excede el máximo de 12 caracteres (${val.length}/12).`;
+        if (!validatePassword(val).isValid) return 'Requiere 8-12 caracteres, mayús., minús., núm. y símbolo.';
         return '';
       case 'telefonoMovil':
         if (!val) return 'Teléfono obligatorio.';
@@ -1044,6 +1207,7 @@ export const Register = () => {
             {step === 2 && 'Seguridad y Acceso'}
             {step === 3 && 'Domicilio Particular'}
             {step === 4 && 'Perfil Ocupacional'}
+            {step === 5 && 'Confirma tu Información'}
           </h1>
 
           <p style={{
@@ -1056,6 +1220,7 @@ export const Register = () => {
             {step === 2 && 'Define tu correo y contraseña maestra para autenticar tus operaciones.'}
             {step === 3 && 'Dirección de residencia para el comprobante de domicilio digital.'}
             {step === 4 && 'Declaración de ingresos para cumplimiento de límites transaccionales.'}
+            {step === 5 && 'Revisa que todos tus datos sean correctos antes de enviar el código de verificación a tu correo.'}
           </p>
 
           {stepError && (
@@ -1127,6 +1292,27 @@ export const Register = () => {
                   </select>
                 </div>
 
+                <div className="auth-input-group" style={{ gridColumn: '1 / -1' }}>
+                  <label className="auth-label">Entidad de Nacimiento *</label>
+                  <select
+                    className="auth-input auth-input-plain"
+                    value={entidadNacimiento}
+                    onChange={(e) => setEntidadNacimiento(e.target.value)}
+                    disabled={formData.nacionalidad !== 'MEX'}
+                  >
+                    {ENTIDADES_NACIMIENTO.map((ent) => (
+                      <option key={ent.codigo} value={ent.codigo}>
+                        {ent.nombre} ({ent.codigo})
+                      </option>
+                    ))}
+                  </select>
+                  <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.25rem' }}>
+                    {formData.nacionalidad !== 'MEX'
+                      ? 'Fijada en Nacido en el Extranjero (NE) según nacionalidad para calcular CURP.'
+                      : 'Se utiliza como referencia para calcular tu CURP.'}
+                  </span>
+                </div>
+
                 <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
                   <button
                     type="button"
@@ -1163,6 +1349,9 @@ export const Register = () => {
                     required
                   />
                   <FieldHint name="curp" />
+                  <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.25rem' }}>
+                    Sugerida según tus datos; verifícala o ajústala con tu constancia RENAPO.
+                  </span>
                 </div>
 
                 <div className="auth-input-group">
@@ -1178,6 +1367,9 @@ export const Register = () => {
                     required
                   />
                   <FieldHint name="rfc" />
+                  <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.25rem' }}>
+                    Se precalculan los primeros 10 caracteres; completa los 3 dígitos de tu homoclave del SAT.
+                  </span>
                 </div>
               </div>
             )}
@@ -1349,7 +1541,7 @@ export const Register = () => {
                       name="municipio"
                       className="auth-input auth-input-plain"
                       value={formData.municipio}
-                      onChange={handleChange}
+                      onChange={(e) => handleMunicipioSelect(e.target.value)}
                       style={fieldBorder('municipio')}
                       required
                     >
@@ -1371,7 +1563,7 @@ export const Register = () => {
                       name="estado"
                       className="auth-input auth-input-plain"
                       value={formData.estado}
-                      onChange={handleChange}
+                      onChange={(e) => handleEstadoSelect(e.target.value)}
                       style={fieldBorder('estado')}
                       required
                     >
@@ -1529,6 +1721,80 @@ export const Register = () => {
               </div>
             )}
 
+            {step === 5 && (
+              <div style={{ display: 'grid', gap: '0.875rem' }}>
+                <div style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '12px',
+                  padding: '1rem 1.15rem',
+                  fontSize: '0.8125rem'
+                }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.5rem' }}>
+                    Datos Personales y Fiscales
+                  </div>
+                  <div style={{ display: 'grid', gap: '0.35rem', color: 'var(--text-secondary)' }}>
+                    <div><strong>Nombre completo:</strong> {[formData.nombre, formData.segundoNombre, formData.apellidoPaterno, formData.apellidoMaterno].filter(Boolean).join(' ')}</div>
+                    <div><strong>Fecha de nacimiento:</strong> {formData.fechaNacimiento} · <strong>Sexo:</strong> {formData.sexo} · <strong>Estado civil:</strong> {formData.estadoCivil}</div>
+                    <div><strong>Nacionalidad:</strong> {formData.nacionalidad} · <strong>Entidad nac.:</strong> {ENTIDADES_NACIMIENTO.find((e) => e.codigo === entidadNacimiento)?.nombre || entidadNacimiento}</div>
+                    <div><strong>CURP:</strong> <span style={{ fontFamily: 'monospace' }}>{formData.curp}</span></div>
+                    <div><strong>RFC:</strong> <span style={{ fontFamily: 'monospace' }}>{formData.rfc}</span></div>
+                  </div>
+                </div>
+
+                <div style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '12px',
+                  padding: '1rem 1.15rem',
+                  fontSize: '0.8125rem'
+                }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.5rem' }}>
+                    Contacto y Acceso
+                  </div>
+                  <div style={{ display: 'grid', gap: '0.35rem', color: 'var(--text-secondary)' }}>
+                    <div><strong>Correo electrónico:</strong> {formData.correoElectronico}</div>
+                    <div><strong>Teléfono móvil:</strong> {formData.telefonoMovil}</div>
+                    {formData.telefonoAlternativo && <div><strong>Teléfono alternativo:</strong> {formData.telefonoAlternativo}</div>}
+                  </div>
+                </div>
+
+                <div style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '12px',
+                  padding: '1rem 1.15rem',
+                  fontSize: '0.8125rem'
+                }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.5rem' }}>
+                    Domicilio
+                  </div>
+                  <div style={{ display: 'grid', gap: '0.35rem', color: 'var(--text-secondary)' }}>
+                    <div><strong>Dirección:</strong> {formData.calle} #{formData.numeroExterior}{formData.numeroInterior ? ` Int. ${formData.numeroInterior}` : ''}</div>
+                    <div><strong>Colonia:</strong> {formData.colonia} · <strong>C.P.:</strong> {formData.codigoPostal}</div>
+                    <div><strong>Municipio / Estado:</strong> {formData.municipio}, {formData.estado}</div>
+                  </div>
+                </div>
+
+                <div style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '12px',
+                  padding: '1rem 1.15rem',
+                  fontSize: '0.8125rem'
+                }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.5rem' }}>
+                    Perfil Ocupacional
+                  </div>
+                  <div style={{ display: 'grid', gap: '0.35rem', color: 'var(--text-secondary)' }}>
+                    <div><strong>Ocupación:</strong> {formData.ocupacion}</div>
+                    <div><strong>Empresa / Empleador:</strong> {formData.empresa}</div>
+                    <div><strong>Ingreso mensual:</strong> ${Number(formData.ingresoMensual || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.75rem' }}>
               {step > 1 ? (
                 <button
@@ -1602,7 +1868,7 @@ export const Register = () => {
                     </>
                   ) : (
                     <>
-                      <span>Aperturar Cuenta</span>
+                      <span>Confirmar y Verificar Correo</span>
                       <ArrowRight size={16} />
                     </>
                   )}

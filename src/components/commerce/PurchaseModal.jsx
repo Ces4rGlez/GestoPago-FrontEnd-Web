@@ -422,8 +422,27 @@ export const PurchaseModal = ({ product, onClose, onSuccess, estatusCuenta, init
             </div>
 
             <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
-              {product?.leyenda || 'Transacción procesada a través de la infraestructura transaccional de GestoPago.'}
+              {product?.legend || product?.leyenda || 'Transacción procesada a través de la infraestructura transaccional de GestoPago.'}
             </p>
+
+            {user?.numeroCuenta && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: 'var(--bg-base)',
+                border: '1px solid var(--border-color)',
+                borderRadius: '10px',
+                padding: '0.65rem 0.9rem'
+              }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em' }}>
+                  Cuenta de Cargo
+                </span>
+                <span style={{ fontSize: '0.85rem', fontWeight: 800, fontFamily: 'monospace', color: 'var(--text-primary)', letterSpacing: '0.04em' }}>
+                  {user.numeroCuenta}
+                </span>
+              </div>
+            )}
 
             <div style={{
               display: 'grid',
