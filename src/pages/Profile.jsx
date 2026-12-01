@@ -4,11 +4,11 @@ import {
   ShieldCheck, User, Wallet, Lock, Server, CheckCircle2,
   ArrowLeft, Copy, Check, Edit3, KeyRound, Home, Phone,
   Briefcase, AlertCircle, Loader2, Save, FileText, BadgeCheck,
-  Building2, Globe, Mail, DollarSign, LogOut
+  Building2, Globe, Mail, DollarSign, LogOut, Smartphone, QrCode
 } from 'lucide-react';
 import { Navbar } from '../components';
 import { useAuth } from '../hooks';
-import { userService } from '../services';
+import { userService, authService } from '../services';
 import { APP_ROUTES } from '../constants';
 import { formatCurrency, formatAccountNumber, getInitials, validatePassword, sanitizeInput, sanitizeDigits } from '../utils';
 import '../assets/styles/Dashboard.css';
@@ -47,8 +47,37 @@ export const Profile = () => {
     confirmarPassword: ''
   });
   const [savingPwd, setSavingPwd] = useState(false);
+  const [totpData, setTotpData] = useState(null);
+  const [loadingTotp, setLoadingTotp] = useState(false);
+  const [showTotpQr, setShowTotpQr] = useState(false);
+  const [copiedSecret, setCopiedSecret] = useState(false);
 
   const pwdAnalysis = validatePassword(pwdFormData.passwordNueva);
+
+  const handleLoadTotp = async () => {
+    const next = !showTotpQr;
+    setShowTotpQr(next);
+    const email = user?.correoElectronico || user?.correo;
+    if (next && !totpData && email) {
+      setLoadingTotp(true);
+      try {
+        const data = await authService.getTotpSetup(email);
+        setTotpData(data);
+      } catch (err) {
+        setErrorProfile('No se pudo cargar la clave de Google Authenticator');
+      } finally {
+        setLoadingTotp(false);
+      }
+    }
+  };
+
+  const handleCopySecret = () => {
+    if (totpData?.secret) {
+      navigator.clipboard.writeText(totpData.secret);
+      setCopiedSecret(true);
+      setTimeout(() => setCopiedSecret(false), 2500);
+    }
+  };
 
   const fetchProfileData = async () => {
     if (!user?.correoElectronico && !user?.correo) return;
@@ -877,6 +906,7 @@ export const Profile = () => {
             )}
 
             {activeTab === 'security' && (
+              <>
               <div style={{
                 backgroundColor: 'var(--card-bg)',
                 border: '1px solid var(--card-border)',
@@ -960,6 +990,158 @@ export const Profile = () => {
                   </button>
                 </form>
               </div>
+
+              <div style={{
+                marginTop: '1.5rem',
+                backgroundColor: 'var(--card-bg)',
+                border: '1px solid var(--card-border)',
+                borderRadius: '16px',
+                padding: '2rem',
+                maxWidth: '620px',
+                boxShadow: '0 4px 20px -5px rgba(0,0,0,0.04)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
+                  <div style={{
+                    width: '2.75rem',
+                    height: '2.75rem',
+                    background: 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)',
+                    borderRadius: '0.75rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#ffffff'
+                  }}>
+                    <Smartphone size={22} />
+                  </div>
+                  <div>
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                      Google Authenticator (2FA)
+                    </h3>
+                    <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
+                      Generación de códigos de 6 dígitos cada 30 segundos sin depender del correo
+                    </p>
+                  </div>
+                </div>
+
+                <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: '1.25rem' }}>
+                  Puedes iniciar sesión con el código enviado por correo <strong>o</strong> con el código generado por <strong>Google Authenticator</strong>.
+                  Para vincular tu cuenta, abre tu app y escanea el código QR o copia la clave secreta.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={handleLoadTotp}
+                  className="auth-btn-secondary"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    width: 'auto',
+                    padding: '0.65rem 1.25rem',
+                    fontSize: '0.875rem',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  <QrCode size={18} />
+                  <span>{showTotpQr ? 'Ocultar Código QR' : 'Ver Código QR de Google Authenticator'}</span>
+                </button>
+
+                {showTotpQr && (
+                  <div style={{
+                    marginTop: '1.25rem',
+                    padding: '1.5rem',
+                    backgroundColor: 'var(--bg-base)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: '12px',
+                    textAlign: 'center'
+                  }}>
+                    {loadingTotp ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', padding: '1rem 0' }}>
+                        <Loader2 size={26} style={{ animation: 'spin 1s linear infinite' }} color="#0284c7" />
+                        <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Cargando parámetros...</span>
+                      </div>
+                    ) : totpData ? (
+                      <>
+                        <div style={{
+                          display: 'inline-block',
+                          padding: '0.75rem',
+                          backgroundColor: '#ffffff',
+                          borderRadius: '10px',
+                          boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                          marginBottom: '1rem'
+                        }}>
+                          <img
+                            src={totpData.qrCodeUrl}
+                            alt="QR Google Authenticator"
+                            style={{ width: '180px', height: '180px', display: 'block' }}
+                          />
+                        </div>
+
+                        <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
+                          Clave de configuración manual:
+                        </p>
+
+                        <div style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.75rem',
+                          backgroundColor: 'var(--bg-surface)',
+                          border: '1px dashed var(--border-color)',
+                          borderRadius: '8px',
+                          padding: '0.5rem 1rem',
+                          marginBottom: '1rem'
+                        }}>
+                          <span style={{
+                            fontFamily: 'monospace',
+                            fontSize: '0.95rem',
+                            fontWeight: 700,
+                            letterSpacing: '0.15em',
+                            color: 'var(--text-primary)'
+                          }}>
+                            {totpData.secret}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleCopySecret}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: copiedSecret ? '#16a34a' : '#0284c7',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.3rem',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              padding: '0.25rem 0.5rem'
+                            }}
+                          >
+                            {copiedSecret ? <Check size={14} /> : <Copy size={14} />}
+                            <span>{copiedSecret ? 'Copiado' : 'Copiar'}</span>
+                          </button>
+                        </div>
+
+                        <div style={{
+                          textAlign: 'left',
+                          backgroundColor: 'var(--bg-surface)',
+                          borderRadius: '8px',
+                          padding: '0.85rem 1rem',
+                          fontSize: '0.8rem',
+                          color: 'var(--text-secondary)',
+                          lineHeight: 1.6
+                        }}>
+                          <strong>Pasos rápidos:</strong><br />
+                          1. Abre la app <strong>Google Authenticator</strong> en tu teléfono.<br />
+                          2. Toca el botón <strong>+</strong> y selecciona <em>Escanear código QR</em> o <em>Introducir clave de configuración</em>.<br />
+                          3. ¡Listo! Los códigos generados te servirán para iniciar sesión en cualquier momento.
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+              </>
             )}
           </section>
         </div>

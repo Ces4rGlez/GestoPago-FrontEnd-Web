@@ -30,6 +30,13 @@ export const authService = {
     return response.data?.data;
   },
 
+  async getTotpSetup(correoElectronico) {
+    const response = await api.post(API_ENDPOINTS.AUTH.LOGIN_2FA_TOTP_SETUP, {
+      correoElectronico
+    });
+    return response.data?.data;
+  },
+
   async logout() {
     try {
       await api.post(API_ENDPOINTS.AUTH.LOGOUT);
@@ -41,6 +48,21 @@ export const authService = {
 
   async register(payload) {
     const response = await api.post(API_ENDPOINTS.CLIENTS.REGISTER, payload);
+    return response.data?.data;
+  },
+
+  async sendRegisterEmailCode(correoElectronico) {
+    const response = await api.post(API_ENDPOINTS.CLIENTS.SEND_EMAIL_CODE, {
+      correoElectronico
+    });
+    return response.data?.data;
+  },
+
+  async verifyRegisterEmailCode(correoElectronico, codigo) {
+    const response = await api.post(API_ENDPOINTS.CLIENTS.VERIFY_EMAIL_CODE, {
+      correoElectronico,
+      codigo
+    });
     return response.data?.data;
   }
 };

@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Mail, Loader2, RefreshCw, X, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Mail, Loader2, RefreshCw, X, ArrowRight, AlertCircle, CheckCircle2, QrCode, Copy, Check, Smartphone } from 'lucide-react';
+import { authService } from '../../services/auth.service';
 
 export const Login2FaModal = ({
   isOpen,
+  email,
   maskedEmail,
   onVerify,
   onResend,
@@ -13,13 +15,19 @@ export const Login2FaModal = ({
   const [errorMessage, setErrorMessage] = useState(null);
   const [infoMessage, setInfoMessage] = useState(null);
   const [resendCooldown, setResendCooldown] = useState(60);
+  const [showQr, setShowQr] = useState(false);
+  const [totpData, setTotpData] = useState(null);
+  const [loadingTotp, setLoadingTotp] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setCodigoOtp('');
       setErrorMessage(null);
-      setInfoMessage('Se ha enviado un código de verificación a su correo.');
+      setInfoMessage('Se ha enviado un código a su correo o use Google Authenticator.');
       setResendCooldown(60);
+      setShowQr(false);
+      setCopied(false);
     }
   }, [isOpen]);
 
@@ -32,6 +40,30 @@ export const Login2FaModal = ({
   }, [isOpen, resendCooldown]);
 
   if (!isOpen) return null;
+
+  const handleToggleQr = async () => {
+    const nextState = !showQr;
+    setShowQr(nextState);
+    if (nextState && !totpData && email) {
+      setLoadingTotp(true);
+      try {
+        const data = await authService.getTotpSetup(email);
+        setTotpData(data);
+      } catch (err) {
+        setErrorMessage('No se pudo cargar la configuración de Google Authenticator');
+      } finally {
+        setLoadingTotp(false);
+      }
+    }
+  };
+
+  const handleCopySecret = () => {
+    if (totpData?.secret) {
+      navigator.clipboard.writeText(totpData.secret);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -63,7 +95,7 @@ export const Login2FaModal = ({
     setInfoMessage(null);
     try {
       await onResend();
-      setInfoMessage('Nuevo código enviado exitosamente.');
+      setInfoMessage('Nuevo código enviado exitosamente a su correo.');
       setResendCooldown(60);
     } catch (err) {
       setErrorMessage(err.message || 'No se pudo reenviar el código');
@@ -83,8 +115,10 @@ export const Login2FaModal = ({
       padding: '1.25rem'
     }}>
       <div style={{
-        maxWidth: '26rem',
+        maxWidth: '28rem',
         width: '100%',
+        maxHeight: '92vh',
+        overflowY: 'auto',
         backgroundColor: 'var(--bg-surface)',
         border: '1px solid var(--border-color)',
         borderRadius: '1.25rem',
@@ -115,7 +149,7 @@ export const Login2FaModal = ({
           <X size={18} />
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem', marginBottom: '1.25rem' }}>
           <div style={{
             width: '3rem',
             height: '3rem',
@@ -156,10 +190,10 @@ export const Login2FaModal = ({
         <p style={{
           fontSize: '0.84rem',
           color: 'var(--text-secondary)',
-          margin: '0 0 1rem 0',
-          lineHeight: 1.55
+          margin: '0 0 0.85rem 0',
+          lineHeight: 1.5
         }}>
-          Ingresa el código OTP de 6 dígitos que enviamos al correo:
+          Ingresa el código de 6 dígitos que enviamos a tu correo <strong>O</strong> el de tu app <strong>Google Authenticator</strong>:
         </p>
 
         <div style={{
@@ -169,18 +203,125 @@ export const Login2FaModal = ({
           backgroundColor: 'var(--bg-base)',
           border: '1px solid var(--border-color)',
           borderRadius: '0.625rem',
-          padding: '0.65rem 0.875rem',
-          marginBottom: '1.1rem'
+          padding: '0.6rem 0.85rem',
+          marginBottom: '0.85rem'
         }}>
           <Mail size={15} color="#0284c7" style={{ flexShrink: 0 }} />
           <span style={{
-            fontSize: '0.84rem',
+            fontSize: '0.82rem',
             fontWeight: 600,
             color: 'var(--text-primary)',
-            letterSpacing: '0.01em'
+            letterSpacing: '0.01em',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap'
           }}>
             {maskedEmail}
           </span>
+        </div>
+
+        <div style={{ marginBottom: '1rem' }}>
+          <button
+            type="button"
+            onClick={handleToggleQr}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+              padding: '0.65rem 0.85rem',
+              backgroundColor: showQr ? 'rgba(2,132,199,0.1)' : 'var(--bg-base)',
+              border: `1px solid ${showQr ? '#0284c7' : 'var(--border-color)'}`,
+              borderRadius: '0.625rem',
+              color: showQr ? '#0284c7' : 'var(--text-secondary)',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            <Smartphone size={16} />
+            <span>{showQr ? 'Ocultar Google Authenticator' : '📱 Vincular / Ver QR Google Authenticator'}</span>
+          </button>
+
+          {showQr && (
+            <div style={{
+              marginTop: '0.75rem',
+              padding: '1rem',
+              backgroundColor: 'var(--bg-base)',
+              border: '1px solid var(--border-color)',
+              borderRadius: '0.75rem',
+              textAlign: 'center'
+            }}>
+              {loadingTotp ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', padding: '1rem 0' }}>
+                  <Loader2 size={24} style={{ animation: 'spin 1s linear infinite' }} color="#0284c7" />
+                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Cargando código QR...</span>
+                </div>
+              ) : totpData ? (
+                <>
+                  <div style={{
+                    display: 'inline-block',
+                    padding: '0.5rem',
+                    backgroundColor: '#ffffff',
+                    borderRadius: '0.5rem',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    marginBottom: '0.75rem'
+                  }}>
+                    <img
+                      src={totpData.qrCodeUrl}
+                      alt="QR Google Authenticator"
+                      style={{ width: '150px', height: '150px', display: 'block' }}
+                    />
+                  </div>
+                  <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '0 0 0.5rem 0', lineHeight: 1.4 }}>
+                    Escanea este código con <strong>Google Authenticator</strong> o ingresa la clave:
+                  </p>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem',
+                    backgroundColor: 'var(--bg-surface)',
+                    border: '1px dashed var(--border-color)',
+                    borderRadius: '0.5rem',
+                    padding: '0.4rem 0.65rem',
+                    marginBottom: '0.5rem'
+                  }}>
+                    <span style={{
+                      fontFamily: 'monospace',
+                      fontSize: '0.85rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.12em',
+                      color: 'var(--text-primary)'
+                    }}>
+                      {totpData.secret}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopySecret}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: copied ? '#16a34a' : '#0284c7',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.25rem',
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        padding: '0.2rem 0.4rem'
+                      }}
+                    >
+                      {copied ? <Check size={13} /> : <Copy size={13} />}
+                      <span>{copied ? 'Copiado' : 'Copiar'}</span>
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          )}
         </div>
 
         {infoMessage && (
@@ -191,9 +332,9 @@ export const Login2FaModal = ({
             backgroundColor: 'rgba(2,132,199,0.08)',
             border: '1px solid rgba(2,132,199,0.2)',
             borderRadius: '0.625rem',
-            padding: '0.65rem 0.875rem',
-            marginBottom: '1rem',
-            fontSize: '0.8125rem',
+            padding: '0.6rem 0.85rem',
+            marginBottom: '0.85rem',
+            fontSize: '0.8rem',
             color: '#0284c7',
             fontWeight: 500
           }}>
@@ -210,9 +351,9 @@ export const Login2FaModal = ({
             backgroundColor: 'rgba(220,38,38,0.07)',
             border: '1px solid rgba(220,38,38,0.2)',
             borderRadius: '0.625rem',
-            padding: '0.65rem 0.875rem',
-            marginBottom: '1rem',
-            fontSize: '0.8125rem',
+            padding: '0.6rem 0.85rem',
+            marginBottom: '0.85rem',
+            fontSize: '0.8rem',
             color: '#dc2626',
             fontWeight: 500
           }}>
@@ -322,7 +463,7 @@ export const Login2FaModal = ({
               }}
             >
               <RefreshCw size={13} />
-              <span>{resendCooldown > 0 ? `Reenviar en ${resendCooldown}s` : 'Reenviar código'}</span>
+              <span>{resendCooldown > 0 ? `Reenviar correo (${resendCooldown}s)` : 'Reenviar código al correo'}</span>
             </button>
 
             <button

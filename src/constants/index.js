@@ -13,11 +13,14 @@ export const API_ENDPOINTS = {
     LOGIN: '/api/v1/auth/login',
     LOGIN_2FA_VERIFY: '/api/v1/auth/login/2fa-verify',
     LOGIN_2FA_RESEND: '/api/v1/auth/login/2fa-resend',
+    LOGIN_2FA_TOTP_SETUP: '/api/v1/auth/login/2fa-totp-setup',
     LOGOUT: '/api/v1/auth/logout',
     SESSION_STATUS: '/api/v1/auth/session-status'
   },
   CLIENTS: {
     REGISTER: '/api/v1/clientes',
+    SEND_EMAIL_CODE: '/api/v1/clientes/verificar-correo/enviar',
+    VERIFY_EMAIL_CODE: '/api/v1/clientes/verificar-correo/validar',
     SEARCH: '/api/v1/clientes/busqueda'
   },
   GESTO_PAGO: {

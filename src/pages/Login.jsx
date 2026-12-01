@@ -29,7 +29,23 @@ const AUTH_CAROUSEL_IMAGES = [
 export const Login = () => {
   const [correoElectronico, setCorreoElectronico] = useState('');
   const [password, setPassword] = useState('');
+  const [touchedLogin, setTouchedLogin] = useState({});
   const [showPassword, setShowPassword] = useState(false);
+
+  const getEmailValidation = (val) => {
+    if (!val || !val.trim()) return 'Correo obligatorio.';
+    if (!validateEmail(val)) return 'Formato inválido (usuario@dominio.com).';
+    return '';
+  };
+
+  const getPasswordValidation = (val) => {
+    if (!val) return 'Contraseña obligatoria.';
+    if (val.length < 8) return `${val.length}/8 caracteres mínimo.`;
+    return '';
+  };
+
+  const emailErr = touchedLogin.email ? getEmailValidation(correoElectronico) : null;
+  const pwdErr = touchedLogin.password ? getPasswordValidation(password) : null;
   const [errorMessage, setErrorMessage] = useState(null);
   const [infoMessage, setInfoMessage] = useState(null);
 
@@ -587,11 +603,21 @@ export const Login = () => {
                     placeholder="usuario@ejemplo.com"
                     value={correoElectronico}
                     maxLength={100}
-                    onChange={(e) => setCorreoElectronico(sanitizeEmail(e.target.value).slice(0, 100))}
+                    onFocus={() => setTouchedLogin((prev) => ({ ...prev, email: true }))}
+                    onChange={(e) => {
+                      setTouchedLogin((prev) => ({ ...prev, email: true }));
+                      setCorreoElectronico(sanitizeEmail(e.target.value).slice(0, 100));
+                    }}
+                    style={touchedLogin.email ? { borderColor: emailErr ? '#ef4444' : '#16a34a' } : undefined}
                     autoComplete="email"
                     required
                   />
                 </div>
+                {touchedLogin.email && (
+                  <span style={{ fontSize: '0.6875rem', color: emailErr ? '#ef4444' : '#16a34a', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.3rem' }}>
+                    {emailErr ? `✕ ${emailErr}` : '✓ Válido'}
+                  </span>
+                )}
               </div>
 
               <div className="auth-input-group">
@@ -621,11 +647,21 @@ export const Login = () => {
                     placeholder="••••••••"
                     value={password}
                     maxLength={128}
-                    onChange={(e) => setPassword(e.target.value.slice(0, 128))}
+                    onFocus={() => setTouchedLogin((prev) => ({ ...prev, password: true }))}
+                    onChange={(e) => {
+                      setTouchedLogin((prev) => ({ ...prev, password: true }));
+                      setPassword(e.target.value.slice(0, 128));
+                    }}
+                    style={touchedLogin.password ? { borderColor: pwdErr ? '#ef4444' : '#16a34a' } : undefined}
                     autoComplete="current-password"
                     required
                   />
                 </div>
+                {touchedLogin.password && (
+                  <span style={{ fontSize: '0.6875rem', color: pwdErr ? '#ef4444' : '#16a34a', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.3rem' }}>
+                    {pwdErr ? `✕ ${pwdErr}` : '✓ Válido'}
+                  </span>
+                )}
               </div>
 
               <button
@@ -681,6 +717,7 @@ export const Login = () => {
 
       <Login2FaModal
         isOpen={step2Fa}
+        email={correoElectronico}
         maskedEmail={maskedEmail || correoElectronico}
         onVerify={handleVerify2FaFromModal}
         onResend={handleResendFromModal}

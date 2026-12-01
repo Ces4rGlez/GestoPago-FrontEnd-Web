@@ -91,11 +91,27 @@ export const Register = () => {
   const [loading, setLoading] = useState(false);
   const [stepError, setStepError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [touchedFields, setTouchedFields] = useState({});
   const [successData, setSuccessData] = useState(null);
   const [coloniasDisponibles, setColoniasDisponibles] = useState([]);
+  const [municipiosDisponibles, setMunicipiosDisponibles] = useState([]);
+  const [estadosDisponibles, setEstadosDisponibles] = useState([]);
   const [itemsCp, setItemsCp] = useState([]);
   const [buscandoCp, setBuscandoCp] = useState(false);
   const [cpExito, setCpExito] = useState(false);
+
+  const [showEmailVerifyModal, setShowEmailVerifyModal] = useState(false);
+  const [emailOtp, setEmailOtp] = useState('');
+  const [emailVerifyError, setEmailVerifyError] = useState(null);
+  const [verifyingEmail, setVerifyingEmail] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [emailResendCooldown, setEmailResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (!showEmailVerifyModal || emailResendCooldown <= 0) return;
+    const t = setTimeout(() => setEmailResendCooldown((prev) => prev - 1), 1000);
+    return () => clearTimeout(t);
+  }, [showEmailVerifyModal, emailResendCooldown]);
 
   const pwdAnalysis = validatePassword(formData.password);
 
@@ -104,6 +120,8 @@ export const Register = () => {
     setBuscandoCp(true);
     setCpExito(false);
     let coloniasEncontradas = [];
+    let municipiosEncontrados = [];
+    let estadosEncontrados = [];
     let itemsEncontrados = [];
     let estadoDetectado = '';
     let municipioDetectado = '';
@@ -120,8 +138,15 @@ export const Register = () => {
               if (i.asentamiento && !coloniasEncontradas.includes(i.asentamiento)) {
                 coloniasEncontradas.push(i.asentamiento);
               }
-              if (!estadoDetectado && i.estado) estadoDetectado = i.estado;
-              if (!municipioDetectado && (i.municipio || i.ciudad)) municipioDetectado = i.municipio || i.ciudad;
+              if (i.estado) {
+                if (!estadosEncontrados.includes(i.estado)) estadosEncontrados.push(i.estado);
+                if (!estadoDetectado) estadoDetectado = i.estado;
+              }
+              const mun = i.municipio || i.ciudad;
+              if (mun) {
+                if (!municipiosEncontrados.includes(mun)) municipiosEncontrados.push(mun);
+                if (!municipioDetectado) municipioDetectado = mun;
+              }
             });
           }
         }
@@ -133,7 +158,10 @@ export const Register = () => {
           const dataZip = await resZip.json();
           const rawState = dataZip?.places?.[0]?.['state'] || '';
           const estadoFormateado = rawState === 'Distrito Federal' ? 'Ciudad de México' : rawState;
-          if (!estadoDetectado && estadoFormateado) estadoDetectado = estadoFormateado;
+          if (estadoFormateado) {
+            if (!estadosEncontrados.includes(estadoFormateado)) estadosEncontrados.push(estadoFormateado);
+            if (!estadoDetectado) estadoDetectado = estadoFormateado;
+          }
           const places = dataZip?.places || [];
           places.forEach((p) => {
             const placeName = p['place name'];
@@ -144,14 +172,16 @@ export const Register = () => {
         }
       } catch (_) {}
 
-      if (coloniasEncontradas.length > 0) {
+      if (coloniasEncontradas.length > 0 || municipiosEncontrados.length > 0 || estadosEncontrados.length > 0) {
         setItemsCp(itemsEncontrados);
         setColoniasDisponibles(coloniasEncontradas);
+        setMunicipiosDisponibles(municipiosEncontrados);
+        setEstadosDisponibles(estadosEncontrados);
         setFormData((prev) => ({
           ...prev,
           estado: estadoDetectado || prev.estado,
           municipio: municipioDetectado || prev.municipio,
-          colonia: coloniasEncontradas[0]
+          colonia: coloniasEncontradas[0] || prev.colonia
         }));
         setCpExito(true);
       }
@@ -168,6 +198,7 @@ export const Register = () => {
       cleanVal = formatTitleCase(sanitizeName(value)).slice(0, 50);
     } else if (name === 'correoElectronico') {
       cleanVal = sanitizeEmail(value).slice(0, 100);
+      setEmailVerified(false);
     } else if (name === 'curp' || name === 'rfc') {
       cleanVal = sanitizeAlphanumeric(value).toUpperCase();
     } else if (name === 'password') {
@@ -192,13 +223,23 @@ export const Register = () => {
   const handlePostalChange = (e) => {
     const digits = e.target.value.replace(/\D/g, '').slice(0, 5);
     setFormData((prev) => ({ ...prev, codigoPostal: digits }));
+    setFieldErrors((prev) => ({ ...prev, codigoPostal: validateField('codigoPostal', digits) }));
     if (digits.length === 5) {
       buscarCodigoPostal(digits);
     } else {
       setColoniasDisponibles([]);
+      setMunicipiosDisponibles([]);
+      setEstadosDisponibles([]);
       setItemsCp([]);
       setCpExito(false);
     }
+  };
+
+  const handleFieldFocus = (e) => {
+    const { name } = e.target;
+    if (!name) return;
+    setTouchedFields((prev) => ({ ...prev, [name]: true }));
+    setFieldErrors((prev) => ({ ...prev, [name]: validateField(name, formData[name]) }));
   };
 
   const handleCurpChange = (e) => {
@@ -403,13 +444,9 @@ export const Register = () => {
     setStep((s) => s - 1);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const err = validateStep();
-    if (err) { setStepError(err); return; }
+  const ejecutarRegistroFinal = async () => {
     setLoading(true);
     setStepError(null);
-
     try {
       const payload = {
         ...formData,
@@ -435,6 +472,67 @@ export const Register = () => {
       setStepError(msg);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const err = validateStep();
+    if (err) { setStepError(err); return; }
+
+    if (!emailVerified) {
+      setLoading(true);
+      setStepError(null);
+      try {
+        const cleanEmail = sanitizeInput(formData.correoElectronico).trim().toLowerCase();
+        await authService.sendRegisterEmailCode(cleanEmail);
+        setEmailOtp('');
+        setEmailVerifyError(null);
+        setEmailResendCooldown(60);
+        setShowEmailVerifyModal(true);
+      } catch (errSend) {
+        const msg = errSend?.response?.data?.message || errSend?.message || 'No se pudo enviar el código de verificación al correo.';
+        setStepError(msg);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    await ejecutarRegistroFinal();
+  };
+
+  const handleVerifyEmailOtpSubmit = async (e) => {
+    e.preventDefault();
+    const cleanOtp = emailOtp.replace(/\D/g, '').slice(0, 6);
+    if (cleanOtp.length !== 6) {
+      setEmailVerifyError('Ingresa el código completo de 6 dígitos');
+      return;
+    }
+    setVerifyingEmail(true);
+    setEmailVerifyError(null);
+    try {
+      const cleanEmail = sanitizeInput(formData.correoElectronico).trim().toLowerCase();
+      await authService.verifyRegisterEmailCode(cleanEmail, cleanOtp);
+      setEmailVerified(true);
+      setShowEmailVerifyModal(false);
+      await ejecutarRegistroFinal();
+    } catch (err) {
+      setEmailVerifyError(err?.response?.data?.message || err?.message || 'El código es incorrecto o ha expirado');
+    } finally {
+      setVerifyingEmail(false);
+    }
+  };
+
+  const handleResendEmailOtp = async () => {
+    if (emailResendCooldown > 0 || verifyingEmail) return;
+    setEmailVerifyError(null);
+    try {
+      const cleanEmail = sanitizeInput(formData.correoElectronico).trim().toLowerCase();
+      await authService.sendRegisterEmailCode(cleanEmail);
+      setEmailResendCooldown(60);
+    } catch (err) {
+      setEmailVerifyError(err?.response?.data?.message || 'No se pudo reenviar el código');
     }
   };
 
@@ -500,13 +598,15 @@ export const Register = () => {
   const FieldHint = ({ name, optional = false }) => {
     const err = fieldErrors[name];
     const val = formData[name];
-    if (!val && optional) return null;
-    if (!val && !err) return null;
+    const touched = touchedFields[name];
+    if (!val && optional && !touched) return null;
+    if (!val && !err && !touched) return null;
     if (err) return (
       <span style={{ fontSize: '0.6875rem', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.3rem' }}>
         ✕ {err}
       </span>
     );
+    if (!val && optional) return null;
     return (
       <span style={{ fontSize: '0.6875rem', color: '#16a34a', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.3rem' }}>
         ✓ Válido
@@ -515,7 +615,10 @@ export const Register = () => {
   };
 
   const fieldBorder = (name) => {
-    if (!formData[name]) return {};
+    if (!formData[name] && !touchedFields[name]) return {};
+    if (!formData[name] && touchedFields[name]) {
+      return fieldErrors[name] ? { borderColor: '#ef4444' } : {};
+    }
     return { borderColor: fieldErrors[name] ? '#ef4444' : '#16a34a' };
   };
 
@@ -910,7 +1013,7 @@ export const Register = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate>
+          <form onSubmit={handleSubmit} onFocus={handleFieldFocus} noValidate>
             {step === 1 && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.875rem' }}>
                 <div className="auth-input-group">
@@ -1068,7 +1171,7 @@ export const Register = () => {
                       required
                     />
                   </div>
-                  {formData.password.length > 0 && (
+                  {(formData.password.length > 0 || touchedFields.password) && (
                     <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
                       {[
                         { label: '8+ chars', ok: pwdAnalysis.hasMinLength },
@@ -1193,12 +1296,46 @@ export const Register = () => {
 
                 <div className="auth-input-group">
                   <label className="auth-label">Municipio / Alcaldía *</label>
-                  <input type="text" name="municipio" maxLength={80} className="auth-input auth-input-plain" placeholder="Benito Juárez" value={formData.municipio} onChange={handleChange} style={fieldBorder('municipio')} required />
+                  {municipiosDisponibles.length > 0 ? (
+                    <select
+                      name="municipio"
+                      className="auth-input auth-input-plain"
+                      value={formData.municipio}
+                      onChange={handleChange}
+                      style={fieldBorder('municipio')}
+                      required
+                    >
+                      {municipiosDisponibles.map((mun, idx) => (
+                        <option key={idx} value={mun}>
+                          {mun}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input type="text" name="municipio" maxLength={80} className="auth-input auth-input-plain" placeholder="Benito Juárez" value={formData.municipio} onChange={handleChange} style={fieldBorder('municipio')} required />
+                  )}
                   <FieldHint name="municipio" />
                 </div>
                 <div className="auth-input-group" style={{ gridColumn: '1 / -1' }}>
                   <label className="auth-label">Estado *</label>
-                  <input type="text" name="estado" maxLength={50} className="auth-input auth-input-plain" placeholder="Ciudad de México" value={formData.estado} onChange={handleChange} style={fieldBorder('estado')} required />
+                  {estadosDisponibles.length > 0 ? (
+                    <select
+                      name="estado"
+                      className="auth-input auth-input-plain"
+                      value={formData.estado}
+                      onChange={handleChange}
+                      style={fieldBorder('estado')}
+                      required
+                    >
+                      {estadosDisponibles.map((est, idx) => (
+                        <option key={idx} value={est}>
+                          {est}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input type="text" name="estado" maxLength={50} className="auth-input auth-input-plain" placeholder="Ciudad de México" value={formData.estado} onChange={handleChange} style={fieldBorder('estado')} required />
+                  )}
                   <FieldHint name="estado" />
                 </div>
               </div>
@@ -1451,6 +1588,173 @@ export const Register = () => {
           GestoPago KYC · Verificación de Cédula y RENAPO
         </div>
       </div>
+
+      {showEmailVerifyModal && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          backgroundColor: 'rgba(0,0,0,0.55)',
+          backdropFilter: 'blur(6px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000,
+          padding: '1.25rem'
+        }}>
+          <div style={{
+            maxWidth: '26rem',
+            width: '100%',
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--border-color)',
+            borderRadius: '1.25rem',
+            padding: '2rem',
+            boxShadow: '0 32px 64px -12px rgba(0,0,0,0.25)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1rem' }}>
+              <div style={{
+                width: '3rem',
+                height: '3rem',
+                background: 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)',
+                borderRadius: '0.875rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#ffffff',
+                flexShrink: 0
+              }}>
+                <Mail size={22} />
+              </div>
+              <div>
+                <span style={{ fontSize: '0.65rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#0284c7' }}>
+                  Paso Final · Verificación
+                </span>
+                <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                  Verifica tu Correo
+                </h3>
+              </div>
+            </div>
+
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: '0 0 1rem 0', lineHeight: 1.5 }}>
+              Enviamos un código de 6 dígitos a <strong>{formData.correoElectronico}</strong> para confirmar que es correcto.
+            </p>
+
+            {emailVerifyError && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                backgroundColor: 'rgba(220,38,38,0.08)',
+                border: '1px solid rgba(220,38,38,0.2)',
+                borderRadius: '0.625rem',
+                padding: '0.65rem 0.85rem',
+                marginBottom: '1rem',
+                fontSize: '0.8rem',
+                color: '#dc2626',
+                fontWeight: 500
+              }}>
+                <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                <span>{emailVerifyError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleVerifyEmailOtpSubmit} noValidate>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoFocus
+                maxLength={6}
+                value={emailOtp}
+                onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  backgroundColor: 'var(--bg-base)',
+                  border: `2px solid ${emailOtp.length === 6 ? '#0284c7' : 'var(--border-color)'}`,
+                  borderRadius: '0.75rem',
+                  padding: '0.85rem 1rem',
+                  fontSize: '2rem',
+                  fontWeight: 800,
+                  letterSpacing: '0.45em',
+                  textAlign: 'center',
+                  color: 'var(--text-primary)',
+                  outline: 'none',
+                  fontFamily: 'monospace',
+                  marginBottom: '1.25rem'
+                }}
+                required
+              />
+
+              <button
+                type="submit"
+                disabled={verifyingEmail || emailOtp.length < 6}
+                style={{
+                  width: '100%',
+                  background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '0.75rem',
+                  padding: '0.875rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 700,
+                  cursor: (verifyingEmail || emailOtp.length < 6) ? 'not-allowed' : 'pointer',
+                  opacity: (verifyingEmail || emailOtp.length < 6) ? 0.55 : 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.5rem'
+                }}
+              >
+                {verifyingEmail ? (
+                  <>
+                    <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
+                    <span>Verificando...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Verificar y Aperturar Cuenta</span>
+                    <ArrowRight size={16} />
+                  </>
+                )}
+              </button>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.1rem' }}>
+                <button
+                  type="button"
+                  onClick={handleResendEmailOtp}
+                  disabled={emailResendCooldown > 0 || verifyingEmail}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: emailResendCooldown > 0 ? 'var(--text-muted)' : '#0284c7',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    cursor: (emailResendCooldown > 0 || verifyingEmail) ? 'default' : 'pointer',
+                    padding: 0
+                  }}
+                >
+                  {emailResendCooldown > 0 ? `Reenviar en ${emailResendCooldown}s` : 'Reenviar código'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowEmailVerifyModal(false)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--text-secondary)',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: 0
+                  }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
