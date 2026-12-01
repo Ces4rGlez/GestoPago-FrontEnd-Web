@@ -34,12 +34,14 @@ export const Login = () => {
 
   const getEmailValidation = (val) => {
     if (!val || !val.trim()) return 'Correo obligatorio.';
+    if (val.length > 80) return `Excede el máximo de 80 caracteres (${val.length}/80).`;
     if (!validateEmail(val)) return 'Formato inválido (usuario@dominio.com).';
     return '';
   };
 
   const getPasswordValidation = (val) => {
     if (!val) return 'Contraseña obligatoria.';
+    if (val.length > 64) return `Excede el máximo de 64 caracteres (${val.length}/64).`;
     if (val.length < 8) return `${val.length}/8 caracteres mínimo.`;
     return '';
   };
@@ -608,11 +610,10 @@ export const Login = () => {
                     className="auth-input"
                     placeholder="usuario@ejemplo.com"
                     value={correoElectronico}
-                    maxLength={100}
                     onFocus={() => setTouchedLogin((prev) => ({ ...prev, email: true }))}
                     onChange={(e) => {
                       setTouchedLogin((prev) => ({ ...prev, email: true }));
-                      setCorreoElectronico(sanitizeEmail(e.target.value).slice(0, 100));
+                      setCorreoElectronico(sanitizeEmail(e.target.value));
                     }}
                     style={touchedLogin.email ? { borderColor: emailErr ? '#ef4444' : '#16a34a' } : undefined}
                     autoComplete="email"
@@ -652,11 +653,10 @@ export const Login = () => {
                     className="auth-input"
                     placeholder="••••••••"
                     value={password}
-                    maxLength={128}
                     onFocus={() => setTouchedLogin((prev) => ({ ...prev, password: true }))}
                     onChange={(e) => {
                       setTouchedLogin((prev) => ({ ...prev, password: true }));
-                      setPassword(e.target.value.slice(0, 128));
+                      setPassword(e.target.value);
                     }}
                     style={touchedLogin.password ? { borderColor: pwdErr ? '#ef4444' : '#16a34a' } : undefined}
                     autoComplete="current-password"

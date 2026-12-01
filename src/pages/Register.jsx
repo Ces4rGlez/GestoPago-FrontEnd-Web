@@ -220,33 +220,33 @@ export const Register = () => {
     const { name, value } = e.target;
     let cleanVal = value;
     if (['nombre', 'segundoNombre', 'apellidoPaterno', 'apellidoMaterno'].includes(name)) {
-      cleanVal = formatTitleCase(sanitizeName(value)).slice(0, 50);
+      cleanVal = formatTitleCase(sanitizeName(value));
     } else if (name === 'correoElectronico') {
-      cleanVal = sanitizeEmail(value).slice(0, 100);
+      cleanVal = sanitizeEmail(value);
       setEmailVerified(false);
     } else if (name === 'curp' || name === 'rfc') {
       cleanVal = sanitizeAlphanumeric(value).toUpperCase();
     } else if (name === 'password') {
-      cleanVal = value.replace(/\0/g, '').slice(0, 128);
+      cleanVal = value.replace(/\0/g, '');
     } else if (name === 'ingresoMensual') {
       cleanVal = value.replace(/[^0-9.]/g, '').slice(0, 12);
     } else if (name === 'nacionalidad') {
       cleanVal = sanitizeAlphanumeric(value).toUpperCase().slice(0, 3);
     } else {
-      cleanVal = sanitizeInput(value).slice(0, 80);
+      cleanVal = sanitizeInput(value);
     }
     setFormData((prev) => ({ ...prev, [name]: cleanVal }));
     setFieldErrors((prev) => ({ ...prev, [name]: validateField(name, cleanVal) }));
   };
 
   const handlePhoneChange = (e) => {
-    const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+    const digits = e.target.value.replace(/\D/g, '');
     setFormData((prev) => ({ ...prev, [e.target.name]: digits }));
     setFieldErrors((prev) => ({ ...prev, [e.target.name]: validateField(e.target.name, digits) }));
   };
 
   const handlePostalChange = (e) => {
-    const digits = e.target.value.replace(/\D/g, '').slice(0, 5);
+    const digits = e.target.value.replace(/\D/g, '');
     setFormData((prev) => ({ ...prev, codigoPostal: digits }));
     setFieldErrors((prev) => ({ ...prev, codigoPostal: validateField('codigoPostal', digits) }));
     if (digits.length === 5) {
@@ -268,13 +268,13 @@ export const Register = () => {
   };
 
   const handleCurpChange = (e) => {
-    const clean = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 18);
+    const clean = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
     setFormData((prev) => ({ ...prev, curp: clean }));
     setFieldErrors((prev) => ({ ...prev, curp: validateField('curp', clean) }));
   };
 
   const handleRfcChange = (e) => {
-    const clean = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 13);
+    const clean = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
     setFormData((prev) => ({ ...prev, rfc: clean }));
     setFieldErrors((prev) => ({ ...prev, rfc: validateField('rfc', clean) }));
   };
@@ -387,18 +387,18 @@ export const Register = () => {
     if (step === 1) {
       if (!formData.nombre.trim()) return 'El nombre es obligatorio.';
       if (formData.nombre.trim().length < 2) return 'El nombre debe tener al menos 2 caracteres.';
-      if (formData.nombre.length > 50) return 'El nombre no puede exceder 50 caracteres.';
+      if (formData.nombre.trim().length > 30) return 'El nombre no puede exceder 30 caracteres.';
       if (hasInjectionPattern(formData.nombre)) return 'El nombre contiene caracteres o patrones no permitidos.';
 
-      if (formData.segundoNombre && formData.segundoNombre.length > 50) return 'El segundo nombre no puede exceder 50 caracteres.';
+      if (formData.segundoNombre && formData.segundoNombre.trim().length > 30) return 'El segundo nombre no puede exceder 30 caracteres.';
       if (formData.segundoNombre && hasInjectionPattern(formData.segundoNombre)) return 'El segundo nombre contiene caracteres o patrones no permitidos.';
 
       if (!formData.apellidoPaterno.trim()) return 'El apellido paterno es obligatorio.';
       if (formData.apellidoPaterno.trim().length < 2) return 'El apellido paterno debe tener al menos 2 caracteres.';
-      if (formData.apellidoPaterno.length > 50) return 'El apellido paterno no puede exceder 50 caracteres.';
+      if (formData.apellidoPaterno.trim().length > 30) return 'El apellido paterno no puede exceder 30 caracteres.';
       if (hasInjectionPattern(formData.apellidoPaterno)) return 'El apellido paterno contiene caracteres o patrones no permitidos.';
 
-      if (formData.apellidoMaterno && formData.apellidoMaterno.length > 50) return 'El apellido materno no puede exceder 50 caracteres.';
+      if (formData.apellidoMaterno && formData.apellidoMaterno.trim().length > 30) return 'El apellido materno no puede exceder 30 caracteres.';
       if (formData.apellidoMaterno && hasInjectionPattern(formData.apellidoMaterno)) return 'El apellido materno contiene caracteres o patrones no permitidos.';
 
       if (!formData.fechaNacimiento) return 'La fecha de nacimiento es obligatoria.';
@@ -410,33 +410,33 @@ export const Register = () => {
     if (step === 2) {
       const correo = formData.correoElectronico.trim().toLowerCase();
       if (!correo || !validateEmail(correo)) return 'Ingresa un correo electrónico válido.';
-      if (correo.length > 100) return 'El correo no puede exceder 100 caracteres.';
+      if (correo.length > 80) return 'El correo no puede exceder 80 caracteres.';
       if (hasInjectionPattern(correo)) return 'El correo contiene caracteres no permitidos.';
       if (!pwdAnalysis.isValid) return 'La contraseña debe tener mínimo 8 caracteres, mayúscula, minúscula, número y símbolo.';
-      if (formData.password.length > 128) return 'La contraseña no puede exceder 128 caracteres.';
+      if (formData.password.length > 64) return 'La contraseña no puede exceder 64 caracteres.';
       if (formData.telefonoMovil.length !== 10) return 'El teléfono celular debe tener exactamente 10 dígitos.';
       if (formData.telefonoAlternativo && formData.telefonoAlternativo.length !== 10) return 'El teléfono alternativo debe tener 10 dígitos.';
     }
     if (step === 3) {
       if (!formData.calle.trim()) return 'La calle es obligatoria.';
-      if (formData.calle.length > 80) return 'La calle no puede exceder 80 caracteres.';
+      if (formData.calle.trim().length > 60) return 'La calle no puede exceder 60 caracteres.';
       if (hasInjectionPattern(formData.calle)) return 'La calle contiene caracteres no permitidos.';
 
       if (!formData.numeroExterior.trim()) return 'El número exterior es obligatorio.';
-      if (formData.numeroExterior.length > 20) return 'El número exterior no puede exceder 20 caracteres.';
+      if (formData.numeroExterior.trim().length > 10) return 'El número exterior no puede exceder 10 caracteres.';
 
-      if (formData.numeroInterior && formData.numeroInterior.length > 20) return 'El número interior no puede exceder 20 caracteres.';
+      if (formData.numeroInterior && formData.numeroInterior.trim().length > 10) return 'El número interior no puede exceder 10 caracteres.';
 
       if (!formData.colonia.trim()) return 'La colonia es obligatoria.';
-      if (formData.colonia.length > 80) return 'La colonia no puede exceder 80 caracteres.';
+      if (formData.colonia.trim().length > 60) return 'La colonia no puede exceder 60 caracteres.';
       if (hasInjectionPattern(formData.colonia)) return 'La colonia contiene caracteres no permitidos.';
 
       if (!formData.municipio.trim()) return 'El municipio es obligatorio.';
-      if (formData.municipio.length > 80) return 'El municipio no puede exceder 80 caracteres.';
+      if (formData.municipio.trim().length > 50) return 'El municipio no puede exceder 50 caracteres.';
       if (hasInjectionPattern(formData.municipio)) return 'El municipio contiene caracteres no permitidos.';
 
       if (!formData.estado.trim()) return 'El estado es obligatorio.';
-      if (formData.estado.length > 50) return 'El estado no puede exceder 50 caracteres.';
+      if (formData.estado.trim().length > 40) return 'El estado no puede exceder 40 caracteres.';
       if (hasInjectionPattern(formData.estado)) return 'El estado contiene caracteres no permitidos.';
 
       if (formData.codigoPostal.length !== 5) return 'El código postal debe tener 5 dígitos.';
@@ -447,7 +447,7 @@ export const Register = () => {
       if (hasInjectionPattern(formData.ocupacion)) return 'La ocupación contiene caracteres no permitidos.';
 
       if (!formData.empresa.trim()) return 'La empresa es obligatoria.';
-      if (formData.empresa.length > 80) return 'La empresa no puede exceder 80 caracteres.';
+      if (formData.empresa.trim().length > 60) return 'La empresa no puede exceder 60 caracteres.';
       if (hasInjectionPattern(formData.empresa)) return 'La empresa contiene caracteres no permitidos.';
 
       if (!formData.ingresoMensual || parseFloat(formData.ingresoMensual) <= 0) return 'El ingreso mensual debe ser mayor a cero.';
@@ -560,58 +560,89 @@ export const Register = () => {
   };
 
   const validateField = (name, value) => {
+    const val = value || '';
     switch (name) {
       case 'nombre':
       case 'apellidoPaterno':
-        if (!value || !value.trim()) return 'Campo obligatorio.';
-        if (value.trim().length < 2) return 'Mínimo 2 caracteres.';
+        if (!val.trim()) return 'Campo obligatorio.';
+        if (val.trim().length < 2) return 'Mínimo 2 caracteres.';
+        if (val.trim().length > 30) return `Excede el máximo de 30 caracteres (${val.trim().length}/30).`;
         return '';
       case 'segundoNombre':
       case 'apellidoMaterno':
-        if (value && value.trim().length > 0 && value.trim().length < 2) return 'Mínimo 2 caracteres.';
+        if (val.trim().length > 0 && val.trim().length < 2) return 'Mínimo 2 caracteres.';
+        if (val.trim().length > 30) return `Excede el máximo de 30 caracteres (${val.trim().length}/30).`;
         return '';
       case 'fechaNacimiento':
-        if (!value) return 'Fecha obligatoria.';
+        if (!val) return 'Fecha obligatoria.';
         return '';
       case 'curp':
-        if (!value) return 'CURP obligatoria.';
-        if (value.length !== 18) return `${value.length}/18 caracteres.`;
-        if (!validateCurp(value)) return 'Formato CURP inválido.';
+        if (!val) return 'CURP obligatoria.';
+        if (val.length > 18) return `Excede el máximo de 18 caracteres (${val.length}/18).`;
+        if (val.length !== 18) return `${val.length}/18 caracteres.`;
+        if (!validateCurp(val)) return 'Formato CURP inválido.';
         return '';
       case 'rfc':
-        if (!value) return 'RFC obligatorio.';
-        if (value.length < 12) return `${value.length}/12 caracteres mínimo.`;
-        if (!validateRfc(value)) return 'Formato RFC inválido.';
+        if (!val) return 'RFC obligatorio.';
+        if (val.length > 13) return `Excede el máximo de 13 caracteres (${val.length}/13).`;
+        if (val.length < 12) return `${val.length}/12 caracteres mínimo.`;
+        if (!validateRfc(val)) return 'Formato RFC inválido.';
         return '';
       case 'correoElectronico':
-        if (!value) return 'Correo obligatorio.';
-        if (!validateEmail(value)) return 'Formato inválido (usuario@dominio.com).';
+        if (!val) return 'Correo obligatorio.';
+        if (val.length > 80) return `Excede el máximo de 80 caracteres (${val.length}/80).`;
+        if (!validateEmail(val)) return 'Formato inválido (usuario@dominio.com).';
+        return '';
+      case 'password':
+        if (!val) return 'Contraseña obligatoria.';
+        if (val.length > 64) return `Excede el máximo de 64 caracteres (${val.length}/64).`;
+        if (!validatePassword(val).isValid) return 'Requiere 8+ caracteres, mayús., minús., núm. y símbolo.';
         return '';
       case 'telefonoMovil':
-        if (!value) return 'Teléfono obligatorio.';
-        if (value.length !== 10) return `${value.length}/10 dígitos.`;
+        if (!val) return 'Teléfono obligatorio.';
+        if (val.length > 10) return `Excede el máximo de 10 dígitos (${val.length}/10).`;
+        if (val.length !== 10) return `${val.length}/10 dígitos.`;
         return '';
       case 'telefonoAlternativo':
-        if (value && value.length > 0 && value.length !== 10) return `${value.length}/10 dígitos.`;
+        if (val.length > 10) return `Excede el máximo de 10 dígitos (${val.length}/10).`;
+        if (val.length > 0 && val.length !== 10) return `${val.length}/10 dígitos.`;
         return '';
       case 'calle':
+        if (!val.trim()) return 'Campo obligatorio.';
+        if (val.trim().length > 60) return `Excede el máximo de 60 caracteres (${val.trim().length}/60).`;
+        return '';
       case 'numeroExterior':
+        if (!val.trim()) return 'Campo obligatorio.';
+        if (val.trim().length > 10) return `Excede el máximo de 10 caracteres (${val.trim().length}/10).`;
+        return '';
+      case 'numeroInterior':
+        if (val.trim().length > 10) return `Excede el máximo de 10 caracteres (${val.trim().length}/10).`;
+        return '';
       case 'colonia':
+        if (!val.trim()) return 'Campo obligatorio.';
+        if (val.trim().length > 60) return `Excede el máximo de 60 caracteres (${val.trim().length}/60).`;
+        return '';
       case 'municipio':
+        if (!val.trim()) return 'Campo obligatorio.';
+        if (val.trim().length > 50) return `Excede el máximo de 50 caracteres (${val.trim().length}/50).`;
+        return '';
       case 'estado':
-        if (!value || !value.trim()) return 'Campo obligatorio.';
+        if (!val.trim()) return 'Campo obligatorio.';
+        if (val.trim().length > 40) return `Excede el máximo de 40 caracteres (${val.trim().length}/40).`;
         return '';
       case 'codigoPostal':
-        if (!value || value.length !== 5) return `${(value || '').length}/5 dígitos.`;
+        if (val.length > 5) return `Excede el máximo de 5 dígitos (${val.length}/5).`;
+        if (!val || val.length !== 5) return `${val.length}/5 dígitos.`;
         return '';
       case 'ocupacion':
-        if (!value || !value.trim()) return 'Selecciona una ocupación.';
+        if (!val.trim()) return 'Selecciona una ocupación.';
         return '';
       case 'empresa':
-        if (!value || !value.trim()) return 'Campo obligatorio.';
+        if (!val.trim()) return 'Campo obligatorio.';
+        if (val.trim().length > 60) return `Excede el máximo de 60 caracteres (${val.trim().length}/60).`;
         return '';
       case 'ingresoMensual':
-        if (!value || parseFloat(value) <= 0) return 'Debe ser mayor a 0.';
+        if (!val || parseFloat(val) <= 0) return 'Debe ser mayor a 0.';
         return '';
       default:
         return '';
@@ -1039,22 +1070,22 @@ export const Register = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.875rem' }}>
                 <div className="auth-input-group">
                   <label className="auth-label">Primer Nombre *</label>
-                  <input type="text" name="nombre" maxLength={50} className="auth-input auth-input-plain" placeholder="César" value={formData.nombre} onChange={handleChange} style={fieldBorder('nombre')} required />
+                  <input type="text" name="nombre" className="auth-input auth-input-plain" placeholder="César" value={formData.nombre} onChange={handleChange} style={fieldBorder('nombre')} required />
                   <FieldHint name="nombre" />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Segundo Nombre (Opcional)</label>
-                  <input type="text" name="segundoNombre" maxLength={50} className="auth-input auth-input-plain" placeholder="Fernando" value={formData.segundoNombre} onChange={handleChange} style={fieldBorder('segundoNombre')} />
+                  <input type="text" name="segundoNombre" className="auth-input auth-input-plain" placeholder="Fernando" value={formData.segundoNombre} onChange={handleChange} style={fieldBorder('segundoNombre')} />
                   <FieldHint name="segundoNombre" optional />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Apellido Paterno *</label>
-                  <input type="text" name="apellidoPaterno" maxLength={50} className="auth-input auth-input-plain" placeholder="González" value={formData.apellidoPaterno} onChange={handleChange} style={fieldBorder('apellidoPaterno')} required />
+                  <input type="text" name="apellidoPaterno" className="auth-input auth-input-plain" placeholder="González" value={formData.apellidoPaterno} onChange={handleChange} style={fieldBorder('apellidoPaterno')} required />
                   <FieldHint name="apellidoPaterno" />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Apellido Materno</label>
-                  <input type="text" name="apellidoMaterno" maxLength={50} className="auth-input auth-input-plain" placeholder="Ávalos" value={formData.apellidoMaterno} onChange={handleChange} style={fieldBorder('apellidoMaterno')} />
+                  <input type="text" name="apellidoMaterno" className="auth-input auth-input-plain" placeholder="Ávalos" value={formData.apellidoMaterno} onChange={handleChange} style={fieldBorder('apellidoMaterno')} />
                   <FieldHint name="apellidoMaterno" optional />
                 </div>
                 <div className="auth-input-group">
@@ -1124,7 +1155,6 @@ export const Register = () => {
                   <input
                     type="text"
                     name="curp"
-                    maxLength={18}
                     className="auth-input auth-input-plain"
                     placeholder="ABCD000101HDFRRN09"
                     value={formData.curp}
@@ -1140,7 +1170,6 @@ export const Register = () => {
                   <input
                     type="text"
                     name="rfc"
-                    maxLength={13}
                     className="auth-input auth-input-plain"
                     placeholder="ABCD000101AB1"
                     value={formData.rfc}
@@ -1159,7 +1188,7 @@ export const Register = () => {
                   <label className="auth-label">Correo Electrónico *</label>
                   <div className="auth-input-wrapper">
                     <Mail size={16} className="auth-input-icon" />
-                    <input type="email" name="correoElectronico" maxLength={100} className="auth-input" placeholder="usuario@correo.com" value={formData.correoElectronico} onChange={handleChange} style={fieldBorder('correoElectronico')} required />
+                    <input type="email" name="correoElectronico" className="auth-input" placeholder="usuario@correo.com" value={formData.correoElectronico} onChange={handleChange} style={fieldBorder('correoElectronico')} required />
                   </div>
                   <FieldHint name="correoElectronico" />
                 </div>
@@ -1180,14 +1209,15 @@ export const Register = () => {
                     <input
                       type={showPassword ? 'text' : 'password'}
                       name="password"
-                      maxLength={128}
                       className="auth-input"
                       placeholder="Mínimo 8 caracteres"
                       value={formData.password}
                       onChange={handleChange}
+                      style={fieldBorder('password')}
                       required
                     />
                   </div>
+                  <FieldHint name="password" />
                   {(formData.password.length > 0 || touchedFields.password) && (
                     <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
                       {[
@@ -1216,12 +1246,12 @@ export const Register = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.875rem' }}>
                   <div className="auth-input-group">
                     <label className="auth-label">Teléfono Móvil (10 Dígitos) *</label>
-                    <input type="tel" name="telefonoMovil" className="auth-input auth-input-plain" placeholder="4181111111" value={formData.telefonoMovil} onChange={handlePhoneChange} maxLength={10} style={fieldBorder('telefonoMovil')} required />
+                    <input type="tel" name="telefonoMovil" className="auth-input auth-input-plain" placeholder="4181111111" value={formData.telefonoMovil} onChange={handlePhoneChange} style={fieldBorder('telefonoMovil')} required />
                     <FieldHint name="telefonoMovil" />
                   </div>
                   <div className="auth-input-group">
                     <label className="auth-label">Teléfono Alternativo</label>
-                    <input type="tel" name="telefonoAlternativo" className="auth-input auth-input-plain" placeholder="8441234567" value={formData.telefonoAlternativo} onChange={handlePhoneChange} maxLength={10} style={fieldBorder('telefonoAlternativo')} />
+                    <input type="tel" name="telefonoAlternativo" className="auth-input auth-input-plain" placeholder="8441234567" value={formData.telefonoAlternativo} onChange={handlePhoneChange} style={fieldBorder('telefonoAlternativo')} />
                     <FieldHint name="telefonoAlternativo" optional />
                   </div>
                 </div>
@@ -1247,7 +1277,6 @@ export const Register = () => {
                   <input
                     type="text"
                     name="codigoPostal"
-                    maxLength={5}
                     className="auth-input auth-input-plain"
                     placeholder="03940 (Ingresa tu CP para autocompletar)"
                     value={formData.codigoPostal}
@@ -1260,17 +1289,18 @@ export const Register = () => {
 
                 <div className="auth-input-group" style={{ gridColumn: '1 / -1' }}>
                   <label className="auth-label">Calle / Dirección *</label>
-                  <input type="text" name="calle" maxLength={80} className="auth-input auth-input-plain" placeholder="Av. Revolución" value={formData.calle} onChange={handleChange} style={fieldBorder('calle')} required />
+                  <input type="text" name="calle" className="auth-input auth-input-plain" placeholder="Av. Revolución" value={formData.calle} onChange={handleChange} style={fieldBorder('calle')} required />
                   <FieldHint name="calle" />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Número Exterior *</label>
-                  <input type="text" name="numeroExterior" maxLength={20} className="auth-input auth-input-plain" placeholder="123" value={formData.numeroExterior} onChange={handleChange} style={fieldBorder('numeroExterior')} required />
+                  <input type="text" name="numeroExterior" className="auth-input auth-input-plain" placeholder="123" value={formData.numeroExterior} onChange={handleChange} style={fieldBorder('numeroExterior')} required />
                   <FieldHint name="numeroExterior" />
                 </div>
                 <div className="auth-input-group">
                   <label className="auth-label">Número Interior</label>
-                  <input type="text" name="numeroInterior" maxLength={20} className="auth-input auth-input-plain" placeholder="4B" value={formData.numeroInterior} onChange={handleChange} />
+                  <input type="text" name="numeroInterior" className="auth-input auth-input-plain" placeholder="4B" value={formData.numeroInterior} onChange={handleChange} style={fieldBorder('numeroInterior')} />
+                  <FieldHint name="numeroInterior" optional />
                 </div>
 
                 <div className="auth-input-group">
@@ -1301,14 +1331,15 @@ export const Register = () => {
                     <input
                       type="text"
                       name="colonia"
-                      maxLength={80}
                       className="auth-input auth-input-plain"
                       placeholder="Crédito Constructor"
                       value={formData.colonia}
                       onChange={handleChange}
+                      style={fieldBorder('colonia')}
                       required
                     />
                   )}
+                  <FieldHint name="colonia" />
                 </div>
 
                 <div className="auth-input-group">
@@ -1329,7 +1360,7 @@ export const Register = () => {
                       ))}
                     </select>
                   ) : (
-                    <input type="text" name="municipio" maxLength={80} className="auth-input auth-input-plain" placeholder="Benito Juárez" value={formData.municipio} onChange={handleChange} style={fieldBorder('municipio')} required />
+                    <input type="text" name="municipio" className="auth-input auth-input-plain" placeholder="Benito Juárez" value={formData.municipio} onChange={handleChange} style={fieldBorder('municipio')} required />
                   )}
                   <FieldHint name="municipio" />
                 </div>
@@ -1351,7 +1382,7 @@ export const Register = () => {
                       ))}
                     </select>
                   ) : (
-                    <input type="text" name="estado" maxLength={50} className="auth-input auth-input-plain" placeholder="Ciudad de México" value={formData.estado} onChange={handleChange} style={fieldBorder('estado')} required />
+                    <input type="text" name="estado" className="auth-input auth-input-plain" placeholder="Ciudad de México" value={formData.estado} onChange={handleChange} style={fieldBorder('estado')} required />
                   )}
                   <FieldHint name="estado" />
                 </div>
@@ -1395,13 +1426,14 @@ export const Register = () => {
                   <input
                     type="text"
                     name="empresa"
-                    maxLength={80}
                     className="auth-input auth-input-plain"
                     placeholder="GestoPago Tech o selecciona una opción rápida"
                     value={formData.empresa}
                     onChange={handleChange}
+                    style={fieldBorder('empresa')}
                     required
                   />
+                  <FieldHint name="empresa" />
                   <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.45rem' }}>
                     <button
                       type="button"

@@ -245,7 +245,7 @@ export const Login2FaModal = ({
             }}
           >
             <Smartphone size={16} />
-            <span>{showQr ? 'Ocultar Google Authenticator' : '📱 Vincular / Ver QR Google Authenticator'}</span>
+            <span>{showQr ? 'Ocultar Google Authenticator' : 'Vincular / Ver QR Google Authenticator'}</span>
           </button>
 
           {showQr && (
